@@ -1,0 +1,114 @@
+"use client";
+import { useState } from "react";
+import { supabase } from "@/lib/browser";
+
+export type Option = { id: string; name_en: string; name_hi: string };
+export type Draft = {
+  id: string; headline: string; summary: string | null; content_text: string | null; language_code: "hi" | "en";
+  category_id: string; location_id: string; slug: string; status: string; revision: number;
+  is_breaking: boolean; is_featured: boolean; updated_at: string;
+};
+
+const slugify = (s: string) =>
+  s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "story";
+
+type Props = {
+  userId: string; isAdmin: boolean; article: Draft | null;
+  categories: Option[]; places: Option[]; onClose: () => void;
+};
+
+export function Editor({ userId, isAdmin, article, categories, places, onClose }: Props) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // Controlled values, so nothing typed is lost when a save fails.
+  const [v, setV] = useState({
+    language_code: article?.language_code ?? "hi",
+    headline: article?.headline ?? "",
+    summary: article?.summary ?? "",
+    content_text: article?.content_text ?? "",
+    category_id: article?.category_id ?? "",
+    location_id: article?.location_id ?? "",
+    is_breaking: article?.is_breaking ?? false,
+    is_featured: article?.is_featured ?? false,
+  });
+  const set = (key: keyof typeof v, value: string | boolean) => setV((old) => ({ ...old, [key]: value }));
+  const lockedPlace = Boolean(article) && !isAdmin;
+
+  async function save(status: string) {
+    if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
+    if (status === "published" && !v.content_text.trim()) return setError("Write the story before publishing.");
+    setBusy(true);
+    setError("");
+    const db = supabase();
+    const content = { headline: v.headline.trim(), summary: v.summary.trim() || null, content_text: v.content_text };
+    const editorial = isAdmin ? { is_breaking: v.is_breaking, is_featured: v.is_featured } : {};
+    try {
+      let id = article?.id;
+      let revision = article?.revision;
+      if (!id) {
+        const story = await db.from("stories").insert({ created_by: userId }).select("id").single();
+        if (story.error) throw story.error;
+        id = crypto.randomUUID();
+        // No .select() here: the read policy cannot see a row inside its own insert.
+        const { error } = await db.from("articles").insert({
+          id, story_id: story.data.id, author_id: userId, created_by: userId, status: "draft",
+          language_code: v.language_code, category_id: v.category_id, location_id: v.location_id,
+          slug: `${slugify(v.headline)}-${id.slice(0, 8)}`, ...content,
+        });
+        if (error) throw error;
+        revision = 1;
+        if (status === "draft" && !v.is_breaking && !v.is_featured) return onClose();
+      }
+      // Matching on revision stops this save from overwriting someone else's newer edit.
+      const { data, error } = await db.from("articles")
+        .update({ ...content, ...editorial, status, category_id: v.category_id, location_id: v.location_id })
+        .eq("id", id).eq("revision", revision!).select("id");
+      if (error) throw error;
+      if (!data.length) throw new Error("This article was changed by someone else. Go back and open it again.");
+      onClose();
+    } catch (e) {
+      const message = (e as { message?: string }).message ?? "Could not save.";
+      // A new article may already be saved as a draft; leaving avoids creating it twice.
+      if (!article) {
+        alert(`${message}\nCheck your article list before trying again.`);
+        onClose();
+      } else setError(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const published = article?.status === "published";
+  return (
+    <form onSubmit={(e) => e.preventDefault()} className="grid gap-3">
+      <label className="grid gap-1 text-sm">Language
+        <select className="field" value={v.language_code} disabled={Boolean(article)} onChange={(e) => set("language_code", e.target.value)}>
+          <option value="hi">हिन्दी</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">Headline<input className="field" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Story<textarea className="field" rows={14} value={v.content_text} onChange={(e) => set("content_text", e.target.value)} /></label>
+      {([["category_id", "Category", categories], ["location_id", "Location", places]] as const).map(([key, label, options]) => (
+        <label key={key} className="grid gap-1 text-sm">{label}
+          <select className="field" value={v[key]} disabled={lockedPlace} onChange={(e) => set(key, e.target.value)}>
+            <option value="">Select…</option>
+            {options.map((o) => <option key={o.id} value={o.id}>{o.name_en} / {o.name_hi}</option>)}
+          </select>
+        </label>
+      ))}
+      {isAdmin && ([["is_breaking", "Breaking news"], ["is_featured", "Featured"]] as const).map(([key, label]) => (
+        <label key={key} className="flex gap-2 text-sm"><input type="checkbox" checked={v[key]} onChange={(e) => set(key, e.target.checked)} />{label}</label>
+      ))}
+      {error && <p role="alert" className="text-accent">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={busy} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
+        {published
+          ? <button type="button" disabled={busy} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
+          : <button type="button" disabled={busy} className="btn" onClick={() => save("draft")}>Save draft</button>}
+        <button type="button" disabled={busy} className="btn" onClick={onClose}>Back</button>
+      </div>
+    </form>
+  );
+}
