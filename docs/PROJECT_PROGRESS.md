@@ -10,8 +10,8 @@
 - Visual/mobile QA
 
 ## Blockers
-1. Article update triggers fixed (024, 025); publish test with a real account pending.
-2. No Super Admin account yet (0 Auth users).
+1. Article triggers (024, 025) and admin signup (026) fixed; rolled-back SQL test of signup, draft, publish, edit, unpublish passed.
+2. Super Admin account to be created in the Supabase dashboard.
 
 ## Pending
 Newsroom login and dashboards, editor, legal pages, sitemaps, media upload policies,
