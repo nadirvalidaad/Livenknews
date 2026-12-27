@@ -1,4 +1,4 @@
--- PROPOSED, NOT APPLIED. Needs owner approval and testing with real role accounts.
+-- Applied 2026-12-27 with owner approval. Publish flow still needs a test with a real account.
 -- Problem: articles_guard_update and articles_guard_write both write article_versions
 -- with the same (article_id, revision) on UPDATE, so every update violates the unique
 -- constraint. Publishing is an update, so nothing can be published.

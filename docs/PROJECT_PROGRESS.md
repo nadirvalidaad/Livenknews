@@ -10,7 +10,7 @@
 - Visual/mobile QA
 
 ## Blockers
-1. Article updates fail (see supabase/proposed/024_*.sql). Awaiting approval.
+1. Article update triggers fixed (024, 025); publish test with a real account pending.
 2. No Super Admin account yet (0 Auth users).
 
 ## Pending
