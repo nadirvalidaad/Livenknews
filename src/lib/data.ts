@@ -1,0 +1,90 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Lang } from "./i18n";
+
+// Public, anonymous client: Row Level Security decides what is visible.
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("Supabase environment variables are missing");
+  return createClient(url, key, {
+    auth: { persistSession: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 60 } }) },
+  });
+}
+
+export type Article = {
+  id: string; headline: string; slug: string; summary: string | null; content_text: string | null;
+  seo_title: string | null; seo_description: string | null; published_at: string; updated_at: string;
+  is_breaking: boolean; author_id: string; category_id: string; location_id: string; story_id: string;
+};
+export type Category = { id: string; parent_id: string | null; slug: string; name_en: string; name_hi: string };
+export type Place = { id: string; location_type: string; name_en: string; name_hi: string; slug_en: string; slug_hi: string };
+
+const fields = "id,headline,slug,summary,content_text,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id";
+
+type Filter = { categoryIds?: string[]; locationId?: string; search?: string; oldestFirst?: boolean; limit?: number };
+
+/** Returns null when the database cannot be reached, so pages never show an outage as "no news". */
+export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[] | null> {
+  try {
+    let q = db().from("articles").select(fields).eq("language_code", lang).eq("status", "published").is("deleted_at", null)
+      .order("published_at", { ascending: f.oldestFirst ?? false }).limit(f.limit ?? 30);
+    if (f.categoryIds) q = q.in("category_id", f.categoryIds);
+    if (f.locationId) q = q.eq("location_id", f.locationId);
+    if (f.search) q = q.or(`headline.ilike.%${f.search}%,content_text.ilike.%${f.search}%`);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data as Article[];
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+export async function getArticle(lang: Lang, slug: string) {
+  const { data, error } = await db().from("articles").select(fields)
+    .eq("language_code", lang).eq("slug", slug).eq("status", "published").is("deleted_at", null).maybeSingle();
+  if (error) throw error;
+  return data as Article | null;
+}
+
+export async function getAuthorName(id: string) {
+  const { data } = await db().from("profiles").select("display_name,full_name").eq("id", id).maybeSingle();
+  return (data?.display_name ?? data?.full_name ?? null) as string | null;
+}
+
+export async function getTranslation(storyId: string, lang: Lang) {
+  const { data } = await db().from("articles").select("slug").eq("story_id", storyId)
+    .eq("language_code", lang === "hi" ? "en" : "hi").eq("status", "published").is("deleted_at", null).maybeSingle();
+  return (data?.slug ?? null) as string | null;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  try {
+    const { data, error } = await db().from("categories").select("id,parent_id,slug,name_en,name_hi").eq("is_active", true).order("display_order");
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+const placeFields = "id,location_type,name_en,name_hi,slug_en,slug_hi";
+
+export async function getStates(): Promise<Place[]> {
+  try {
+    const { data, error } = await db().from("locations").select(placeFields).in("location_type", ["state", "union_territory"]).eq("is_active", true).order("name_en");
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+export async function getPlace(lang: Lang, slug: string) {
+  const { data, error } = await db().from("locations").select(placeFields).eq(lang === "hi" ? "slug_hi" : "slug_en", slug).eq("is_active", true).limit(1).maybeSingle();
+  if (error) throw error;
+  return data as Place | null;
+}
