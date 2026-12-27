@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Lang } from "./i18n";
+import type { Media } from "./media";
 
 // Public, anonymous client: Row Level Security decides what is visible.
 function db() {
@@ -15,12 +16,12 @@ function db() {
 export type Article = {
   id: string; headline: string; slug: string; summary: string | null; content_text: string | null;
   seo_title: string | null; seo_description: string | null; published_at: string; updated_at: string;
-  is_breaking: boolean; author_id: string; category_id: string; location_id: string; story_id: string;
+  is_breaking: boolean; author_id: string; category_id: string; location_id: string; story_id: string; article_media: Media[];
 };
 export type Category = { id: string; parent_id: string | null; slug: string; name_en: string; name_hi: string };
 export type Place = { id: string; location_type: string; name_en: string; name_hi: string; slug_en: string; slug_hi: string };
 
-const fields = "id,headline,slug,summary,content_text,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id";
+const fields = "id,headline,slug,summary,content_text,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured)";
 
 type Filter = { categoryIds?: string[]; locationId?: string; search?: string; oldestFirst?: boolean; limit?: number };
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SectionTitle, Stories } from "@/components/Stories";
 import { getArticles, getStates } from "@/lib/data";
+import { featured, photoUrl } from "@/lib/media";
 import { text, toLang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -14,6 +15,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const [articles, states] = await Promise.all([getArticles(lang), getStates()]);
   const breaking = articles?.find((a) => a.is_breaking);
   const [lead, ...rest] = articles ?? [];
+  const leadPhoto = featured(lead?.article_media);
   return (
     <>
       <h1 className="sr-only">LIVE NK NEWS</h1>
@@ -26,6 +28,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <section className="lg:col-span-2">
           {lead && (
             <Link href={`/${lang}/article/${lead.slug}`} className="mb-8 block">
+              {leadPhoto && <img src={photoUrl(leadPhoto.object_path)} alt={leadPhoto.alt_text ?? ""} className="mb-3 aspect-video w-full object-cover" />}
               <p className="text-sm font-semibold text-accent">{t.lead}</p>
               <h2 className="mt-1 text-3xl md:text-5xl">{lead.headline}</h2>
               {lead.summary && <p className="mt-3 text-lg text-muted">{lead.summary}</p>}

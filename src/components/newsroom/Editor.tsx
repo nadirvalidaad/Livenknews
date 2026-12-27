@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/browser";
+import { setArticlePhoto } from "@/lib/upload";
 
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Draft = {
@@ -20,6 +21,7 @@ type Props = {
 export function Editor({ userId, isAdmin, article, categories, places, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   // Controlled values, so nothing typed is lost when a save fails.
   const [v, setV] = useState({
     language_code: article?.language_code ?? "hi",
@@ -57,8 +59,9 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
         });
         if (error) throw error;
         revision = 1;
-        if (status === "draft" && !v.is_breaking && !v.is_featured) return onClose();
       }
+      // Photo goes first, so a story is never published without the picture chosen for it.
+      if (photo) await setArticlePhoto(id, userId, photo, content.headline);
       // Matching on revision stops this save from overwriting someone else's newer edit.
       const { data, error } = await db.from("articles")
         .update({ ...content, ...editorial, status, category_id: v.category_id, location_id: v.location_id })
@@ -90,6 +93,9 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       <label className="grid gap-1 text-sm">Headline<input className="field" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Story<textarea className="field" rows={14} value={v.content_text} onChange={(e) => set("content_text", e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">{article ? "Replace photo (optional)" : "Photo (optional)"}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+      </label>
       {([["category_id", "Category", categories], ["location_id", "Location", places]] as const).map(([key, label, options]) => (
         <label key={key} className="grid gap-1 text-sm">{label}
           <select className="field" value={v[key]} disabled={lockedPlace} onChange={(e) => set(key, e.target.value)}>

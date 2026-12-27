@@ -22,3 +22,8 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 
 ## Known issues
 - newsroom-admin `review_tip`: assignee UUID regex is missing one group, so assigning a tip always fails.
+
+## Added later
+- Article photo upload (028) and anonymous read fix (027).
+- Still broken for anonymous visitors: policies on article_tags, advertisements, ad_placements, site_settings call private.* (fix before using them publicly).
+- Photos of drafts are in the public bucket under unguessable names.
