@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 import { setArticlePhoto } from "@/lib/upload";
 
@@ -34,6 +34,12 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
     is_featured: article?.is_featured ?? false,
   });
   const set = (key: keyof typeof v, value: string | boolean) => setV((old) => ({ ...old, [key]: value }));
+  const [history, setHistory] = useState<{ revision: number; headline: string; status_snapshot: string; created_at: string }[]>([]);
+  useEffect(() => {
+    if (!article) return;
+    void supabase().from("article_versions").select("revision,headline,status_snapshot,created_at").eq("article_id", article.id)
+      .order("revision", { ascending: false }).limit(20).then(({ data }) => setHistory(data ?? []));
+  }, [article]);
   const lockedPlace = Boolean(article) && !isAdmin;
 
   async function save(status: string) {
@@ -116,6 +122,14 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
           : <button type="button" disabled={busy} className="btn" onClick={() => save("draft")}>Save draft</button>}
         <button type="button" disabled={busy} className="btn" onClick={onClose}>Back</button>
       </div>
+      {history.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Earlier versions ({history.length})</summary>
+          <ul className="divide-y divide-line">
+            {history.map((h) => <li key={h.revision} className="py-2">#{h.revision} · {h.status_snapshot} · {new Date(h.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}<br />{h.headline}</li>)}
+          </ul>
+        </details>
+      )}
     </form>
   );
 }

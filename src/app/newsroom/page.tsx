@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { Desk } from "@/components/newsroom/Desk";
 import { supabase } from "@/lib/browser";
 
+// Read before the Supabase client consumes the URL fragment of an invite or reset link.
+const fromEmailLink = typeof window !== "undefined" && /type=(invite|recovery)/.test(window.location.hash);
+
 export default function Newsroom() {
+  const [needsPassword, setNeedsPassword] = useState(fromEmailLink);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +27,23 @@ export default function Newsroom() {
   }
 
   if (session === undefined) return <p className="p-6">Loading…</p>;
+  async function savePassword(form: FormData) {
+    const { error } = await supabase().auth.updateUser({ password: String(form.get("password")) });
+    if (error) setError(error.message);
+    else setNeedsPassword(false);
+  }
+
+  if (session && needsPassword)
+    return (
+      <main className="mx-auto max-w-sm px-4 py-16">
+        <h1 className="mb-6 text-3xl">Set your password</h1>
+        <form action={savePassword} className="grid gap-3">
+          <input name="password" type="password" required minLength={8} autoComplete="new-password" aria-label="New password" className="field" />
+          {error && <p role="alert" className="text-accent">{error}</p>}
+          <button className="btn-primary">Save password</button>
+        </form>
+      </main>
+    );
   if (session) return <Desk key={session.user.id} userId={session.user.id} />;
   return (
     <main className="mx-auto max-w-sm px-4 py-16">
