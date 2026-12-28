@@ -1,9 +1,11 @@
+export const markPath = "M6 31V9h6l7 11.5V9h6v22h-6l-7-11.5V31zM29 9h6v8.5L41 9h7l-8 11 8 11h-7l-6-8.500V31h-6z";
+
 /** Original NK monogram. Drawn as paths so it never depends on a font. */
 export function Mark({ className = "h-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 52 40" className={className} aria-hidden>
       <rect width="52" height="40" rx="3" fill="#c41e2a" />
-      <path fill="#fff" d="M6 31V9h6l7 11.5V9h6v22h-6l-7-11.5V31zM29 9h6v8.5L41 9h7l-8 11 8 11h-7l-6-8.500V31h-6z" />
+      <path fill="#fff" d={markPath} />
     </svg>
   );
 }

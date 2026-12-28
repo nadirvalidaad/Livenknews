@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
+import { ShareCard } from "@/components/ShareCard";
 import { SaveButton } from "@/components/Saved";
 import { Progress, TextSize } from "@/components/Reading";
 import { SectionTitle, Stories } from "@/components/Stories";
@@ -72,6 +73,7 @@ export default async function ArticlePage({ params }: Props) {
       </div>
       <div className="my-4 flex flex-wrap items-center gap-2">
         <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${lang}/article/${encodeURIComponent(a.slug)}`} label={t.share} copied={t.copied} />
+        <ShareCard title={a.headline} category={category && (lang === "hi" ? category.name_hi : category.name_en)} date={formatDate(a.published_at, lang)} photo={photo ? photoUrl(photo.object_path) : undefined} label={t.card} busyLabel={t.cardBusy} failed={t.cardFailed} />
         <SaveButton slug={a.slug} title={a.headline} lang={lang} />
         <TextSize lang={lang} />
       </div>

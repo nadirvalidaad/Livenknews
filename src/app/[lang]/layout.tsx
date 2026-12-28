@@ -6,6 +6,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { catchPrompt, Install } from "@/components/Install";
 import { Icon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { EditionLink, NavLink } from "@/components/NavLink";
@@ -34,11 +35,15 @@ export default async function Layout({ children, params }: { children: React.Rea
   return (
     <html lang={lang}>
       <body className="pb-16 md:pb-0">
+        <script dangerouslySetInnerHTML={{ __html: catchPrompt }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>
         <div className="bg-navy text-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 text-xs">
             <span>{formatToday(lang)}</span>
+            <div className="flex items-center gap-2">
+            <Install lang={lang} />
             <EditionLink to={other} className="rounded-sm border border-white/40 px-2.5 py-0.5 font-semibold">{other === "hi" ? "हिन्दी" : "English"}</EditionLink>
+            </div>
           </div>
         </div>
         <header className="sticky top-0 z-20 border-b border-line bg-white shadow-sm">
