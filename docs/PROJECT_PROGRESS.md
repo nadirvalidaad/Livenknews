@@ -37,3 +37,4 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Migration 029 (read own role, applied): Chief Editor now sees editorial controls. Photo caption and credit in editor and article page.
 - AI assistant structure and voice typing added (docs/AI_ASSISTANT.md). Providers off.
 - Migration 030 (applied): visitor reads for tags, ads, settings. State pages include district stories. Editor warns on language mismatch. Still open: newsroom-admin review_tip assignee check.
+- Dark mode for readers (follows phone setting; toggle in top bar). Pending by user request: phone testing and breaking-news notifications.

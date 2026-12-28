@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { EditionLink, NavLink } from "@/components/NavLink";
 import { Menu, MenuButton } from "@/components/SiteNav";
+import { themeScript, ThemeToggle } from "@/components/ThemeToggle";
 import { getCategories } from "@/lib/data";
 import { pages } from "@/lib/pages";
 import { formatToday, text, toLang } from "@/lib/i18n";
@@ -33,8 +34,9 @@ export default async function Layout({ children, params }: { children: React.Rea
   const tab = "flex flex-col items-center gap-0.5 pb-1.5 pt-2";
   const here = "text-accent";
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <body className="pb-16 md:pb-0">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: catchPrompt }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>
         <div className="bg-navy text-white">
@@ -42,6 +44,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             <span>{formatToday(lang)}</span>
             <div className="flex items-center gap-2">
             <Install lang={lang} />
+            <ThemeToggle label={t.dark} />
             <EditionLink to={other} className="rounded-sm border border-white/40 px-2.5 py-0.5 font-semibold">{other === "hi" ? "हिन्दी" : "English"}</EditionLink>
             </div>
           </div>

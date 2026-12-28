@@ -43,3 +43,20 @@ button:disabled, select:disabled { cursor: default; opacity: 0.5; }
   .live-dot, .ticker { animation: none; }
   .ticker-wrap { overflow-x: auto; }
 }
+
+/* Dark mode for readers. Only the reader layout sets data-theme, so the newsroom stays light. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0b0f19;
+  --color-ink: #e9ebf0;
+  --color-muted: #9aa2b4;
+  --color-line: #262d40;
+  & .bg-white { background-color: #141a29; }
+  & .field { background-color: #141a29; color: var(--color-ink); }
+  & .text-navy { color: #eef0f6; }
+  & .border-navy { border-color: #4a5a85; }
+  & .btn { color: var(--color-ink); border-color: #4a5a85; }
+  & .btn:hover { background-color: rgb(255 255 255 / 0.07); }
+  & .btn-primary { background-color: #33456f; border-color: #33456f; }
+  & .text-accent, & .rich a { color: #ff6b73; }
+}
