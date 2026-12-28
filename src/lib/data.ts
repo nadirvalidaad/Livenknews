@@ -98,6 +98,18 @@ export async function getDistricts(stateId: string): Promise<Place[]> {
   }
 }
 
+/** null: no such member. undefined: the check itself failed. */
+export async function verifyMember(id: string) {
+  try {
+    const { data, error } = await db().rpc("verify_member", { p_id: id });
+    if (error) throw error;
+    return ((data as { name: string; role_code: string }[])[0]) ?? null;
+  } catch (e) {
+    console.error(e);
+    return undefined;
+  }
+}
+
 export async function getPlace(lang: Lang, slug: string) {
   const { data, error } = await db().from("locations").select(placeFields).eq(lang === "hi" ? "slug_hi" : "slug_en", slug).eq("is_active", true).limit(1).maybeSingle();
   if (error) throw error;

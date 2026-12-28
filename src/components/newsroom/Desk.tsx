@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 import { Mark } from "@/components/Logo";
+import { IdCard } from "./IdCard";
 import { Team } from "./Team";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
@@ -16,6 +17,7 @@ export function Desk({ userId }: { userId: string }) {
   const [role, setRole] = useState("");
   const [editing, setEditing] = useState<Draft | "new" | null>(null);
   const [error, setError] = useState("");
+  const [card, setCard] = useState(false);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"mine" | "all" | "team">("mine");
@@ -60,6 +62,8 @@ export function Desk({ userId }: { userId: string }) {
         </div>
       </header>
       {error && <p role="alert" className="mb-4 text-accent">{error}</p>}
+      {card ? <IdCard userId={userId} onClose={() => setCard(false)} /> : <>
+      {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
       {isEditor && !editing && (
         <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
           {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"]] as const).filter(([key]) => key !== "team" || role === "super_admin").map(([key, label]) => (
@@ -79,6 +83,7 @@ export function Desk({ userId }: { userId: string }) {
           showAuthor={tab === "all"} onOpen={setEditing} onNew={() => setEditing("new")}
         />
       )}
+      </>}
     </main>
   );
 }

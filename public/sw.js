@@ -19,7 +19,7 @@ async function trim(name, max) {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/newsroom")) return;
+  if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/newsroom") || url.pathname.includes("/verify/")) return;
 
   // Pages: fresh news first, the saved copy only when the network fails.
   if (request.mode === "navigate") {
