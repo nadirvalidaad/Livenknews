@@ -1,14 +1,15 @@
 "use client";
 import Image from "@tiptap/extension-image";
+import { useDictation } from "./useDictation";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useState } from "react";
 import { photoUrl } from "@/lib/media";
 import { uploadPhoto } from "@/lib/upload";
 
-type Props = { initial: JSONContent; userId: string; onChange: (json: JSONContent, text: string) => void; onUploading: (busy: boolean) => void };
+type Props = { language: "hi" | "en"; initial: JSONContent; userId: string; onChange: (json: JSONContent, text: string) => void; onUploading: (busy: boolean) => void };
 
-export function RichEditor({ initial, userId, onChange, onUploading }: Props) {
+export function RichEditor({ initial, userId, language, onChange, onUploading }: Props) {
   const [message, setMessage] = useState("");
   const editor = useEditor({
     extensions: [StarterKit.configure({ link: { openOnClick: false }, code: false, codeBlock: false }), Image],
@@ -18,6 +19,7 @@ export function RichEditor({ initial, userId, onChange, onUploading }: Props) {
     editorProps: { attributes: { class: "rich min-h-72 p-3 focus:outline-none", "aria-label": "Story" } },
     onUpdate: ({ editor }) => onChange(editor.getJSON(), editor.getText({ blockSeparator: "\n\n" })),
   });
+  const mic = useDictation(language, (text) => editor?.chain().focus().insertContent(text).run(), setMessage);
   if (!editor) return null;
 
   async function addPhoto(file: File) {
@@ -63,6 +65,7 @@ export function RichEditor({ initial, userId, onChange, onUploading }: Props) {
         {tools.map(([label, name, active, run]) => (
           <button key={name} type="button" aria-label={name} aria-pressed={active} onClick={run} className={`${button} ${active ? "bg-navy text-white" : ""}`}>{label}</button>
         ))}
+        <button type="button" aria-pressed={mic.listening} onClick={mic.toggle} className={`${button} ${mic.listening ? "bg-accent text-white" : ""}`}>{mic.listening ? "■ रोकें" : "🎤 बोलें"}</button>
         <label className={`${button} cursor-pointer bg-accent text-white`}>
           + Photo
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"

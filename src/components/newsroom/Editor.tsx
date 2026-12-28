@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { AiPanel } from "./AiPanel";
 import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
@@ -144,9 +145,10 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
         </article>
       )}
       <div className={preview ? "hidden" : ""}>
-        <RichEditor initial={body} userId={userId} onUploading={setUploading}
+        <RichEditor language={v.language_code} initial={body} userId={userId} onUploading={setUploading}
           onChange={(json, text) => { setBody(json); setDirty(true); set("content_text", text); }} />
       </div>
+      {!preview && <AiPanel language={v.language_code} headline={v.headline} text={v.content_text} onHeadline={(x) => set("headline", x)} onSummary={(x) => set("summary", x)} />}
       <h2 className="mt-4 border-b border-line pb-1 text-lg">Post settings</h2>
       <label className="grid gap-1 text-sm">Language
         <select className="field" value={v.language_code} disabled={Boolean(article)} onChange={(e) => set("language_code", e.target.value)}>

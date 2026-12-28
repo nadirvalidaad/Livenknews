@@ -35,3 +35,4 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Checked with phone-size screenshots against local sample data, not against the live site or a real device.
 - PWA: service worker (readers only, newsroom never cached), offline page, header install button. Photo share card drawn in the browser on article pages.
 - Migration 029 (read own role, applied): Chief Editor now sees editorial controls. Photo caption and credit in editor and article page.
+- AI assistant structure and voice typing added (docs/AI_ASSISTANT.md). Providers off.
