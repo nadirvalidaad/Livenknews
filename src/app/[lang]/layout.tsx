@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Menu, MenuButton } from "@/components/SiteNav";
 import { getCategories } from "@/lib/data";
+import { pages } from "@/lib/pages";
 import { text, toLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -48,6 +49,9 @@ export default async function Layout({ children, params }: { children: React.Rea
         <footer className="border-t border-line px-4 py-8 text-center text-sm text-muted">
           <p className="font-head font-bold text-navy">LIVE NK NEWS</p>
           <p>{t.tagline}</p>
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
+            {Object.entries(pages).map(([slug, p]) => <li key={slug}><Link href={`/${lang}/${slug}`}>{p[lang].title}</Link></li>)}
+          </ul>
         </footer>
         <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-line bg-white text-xs text-navy md:hidden">
           <Link href={`/${lang}`} className={tab}><span aria-hidden className="text-xl leading-6">⌂</span>{t.home}</Link>
