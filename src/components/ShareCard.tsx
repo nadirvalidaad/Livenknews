@@ -1,9 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./Icons";
-import { markPath } from "./Logo";
 
-type Props = { title: string; category?: string; date: string; photo?: string; label: string; busyLabel: string; failed: string };
+type Props = { path: string; title: string; category?: string; date: string; photo?: string; label: string; busyLabel: string; failed: string };
 
 const W = 1080;
 const H = 1350;
@@ -78,20 +77,8 @@ async function draw({ title, category, date, photo }: Props) {
 
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, H - 150, W, 150);
-  ctx.save();
-  ctx.translate(64, H - 115);
-  ctx.scale(2, 2);
-  ctx.fillStyle = "#c41e2a";
-  ctx.fillRect(0, 0, 52, 40);
-  ctx.fillStyle = "#fff";
-  ctx.fill(new Path2D(markPath));
-  ctx.restore();
-  ctx.font = 'italic 800 58px "Barlow Condensed", sans-serif';
-  ctx.fillStyle = "#c41e2a";
-  ctx.fillText("LIVE", 192, H - 66);
-  const live = ctx.measureText("LIVE ").width;
-  ctx.fillStyle = "#0d1830";
-  ctx.fillText("NK NEWS", 192 + live, H - 66);
+  const logo = await load("/logo.webp");
+  if (logo) ctx.drawImage(logo, 56, H - 143, (136 * logo.width) / logo.height, 136);
   ctx.textAlign = "right";
   ctx.font = font(28, 400);
   ctx.fillStyle = "#5d6370";
@@ -110,7 +97,7 @@ export function ShareCard(props: Props) {
       const file = new File([blob], "live-nk-news.jpg", { type: "image/jpeg" });
       try {
         if (!navigator.canShare?.({ files: [file] })) throw new Error("download instead");
-        await navigator.share({ files: [file], title: props.title, text: `${props.title}\n${location.href}` });
+        await navigator.share({ files: [file], title: props.title, text: `${props.title}\n${location.origin}${props.path}` });
       } catch (e) {
         if ((e as Error).name !== "AbortError") {
           const link = document.createElement("a");

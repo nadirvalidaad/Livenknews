@@ -50,9 +50,9 @@ export default async function Layout({ children, params }: { children: React.Rea
           </div>
         </div>
         <header className="sticky top-0 z-20 border-b border-line bg-white shadow-sm">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-2.5">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1.5">
             <MenuButton label={t.menu} className="p-2 text-navy" />
-            <Link href={`/${lang}`} aria-label="LIVE NK NEWS"><Logo tagline={t.tagline} /></Link>
+            <Link href={`/${lang}`} aria-label="LIVE NK NEWS"><Logo /></Link>
             <Link href={`/${lang}/search`} aria-label={t.search} className="p-2 text-navy"><Icon name="search" className="h-6 w-6" /></Link>
           </div>
           <nav className="scrollbar-none mx-auto flex max-w-6xl overflow-x-auto whitespace-nowrap border-t border-line px-1 text-sm font-semibold">
@@ -65,7 +65,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         <main id="main" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-5">{children}</main>
         <footer className="mt-10 border-t-4 border-accent bg-navy px-4 py-8 text-sm text-white/75">
           <div className="mx-auto grid max-w-6xl gap-6">
-            <div><Logo light tagline={t.tagline} /></div>
+            <div className="justify-self-start"><Logo tagline={t.tagline} className="h-24" /></div>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-3 md:flex md:flex-wrap md:gap-x-6">
               <li><Link href={`/${lang}/sections`}>{t.sections}</Link></li>
               <li><Link href={`/${lang}/states`}>{t.statesShort}</Link></li>

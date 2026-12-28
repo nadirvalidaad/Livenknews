@@ -39,3 +39,10 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Migration 030 (applied): visitor reads for tags, ads, settings. State pages include district stories. Editor warns on language mismatch. Still open: newsroom-admin review_tip assignee check.
 - Dark mode for readers (follows phone setting; toggle in top bar). Pending by user request: phone testing and breaking-news notifications.
 - Migration 031 (applied): staff ID card with QR in newsroom, public check at /[lang]/verify/[id]. Card has no photo yet.
+
+## 2026-12-29 — Milestone 1: logo, home page, sharing
+- Owner's logo used on site, app icons and link preview. The map on the globe was replaced with a plain grid globe (boundary depiction risk).
+- Smaller lead story; section tiles fill the home page when there are few stories.
+- Short share link `/n/<first 8 of article id>`; link preview card; chat-app crawlers allowed in robots (search engines still blocked).
+- New photo uploads: max 1280px, logo stamped top-right. Older photos unchanged.
+- Not verified on a real phone or with a real WhatsApp preview.

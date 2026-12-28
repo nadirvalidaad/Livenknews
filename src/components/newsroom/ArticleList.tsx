@@ -1,4 +1,5 @@
 "use client";
+import { shortPath } from "@/lib/share";
 import { useState } from "react";
 import { photoUrl, featured } from "@/lib/media";
 import type { Draft, Option } from "./Editor";
@@ -24,7 +25,7 @@ export function ArticleList({ articles, categories, authors, loading, showAuthor
   const shown = articles.filter((a) => (!active || a.status === active) && a.headline.toLowerCase().includes(needle));
 
   async function share(a: Draft) {
-    const url = `${location.origin}/${a.language_code}/article/${encodeURIComponent(a.slug)}`;
+    const url = `${location.origin}${shortPath(a.id)}`;
     try {
       if (navigator.share) await navigator.share({ title: a.headline, url });
       else {

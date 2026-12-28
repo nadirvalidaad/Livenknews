@@ -1,7 +1,6 @@
 "use client";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { markPath } from "@/components/Logo";
 import { supabase } from "@/lib/browser";
 import { memberCode, roleNames } from "@/lib/roles";
 
@@ -20,16 +19,10 @@ async function draw(userId: string, name: string, role: string) {
   ctx.fillStyle = "#c41e2a";
   ctx.fillRect(0, 170, 1012, 10);
 
-  ctx.save();
-  ctx.translate(48, 45);
-  ctx.scale(2, 2);
-  ctx.fillRect(0, 0, 52, 40);
-  ctx.fillStyle = "#fff";
-  ctx.fill(new Path2D(markPath));
-  ctx.restore();
-  ctx.fillStyle = "#fff";
-  ctx.font = 'italic 800 76px "Barlow Condensed", sans-serif';
-  ctx.fillText("LIVE NK NEWS", 180, 112);
+  const logo = new Image();
+  logo.src = "/logo.webp";
+  await logo.decode();
+  ctx.drawImage(logo, 40, 10, (150 * logo.width) / logo.height, 150);
 
   ctx.fillStyle = "#c41e2a";
   ctx.font = font(30);

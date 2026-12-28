@@ -19,7 +19,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const latest = rest.slice(2, 10);
   const sections = categories.filter((c) => !c.parent_id).map((c) => {
     const ids = new Set([c.id, ...categories.filter((s) => s.parent_id === c.id).map((s) => s.id)]);
-    return { c, items: (articles ?? []).filter((a) => ids.has(a.category_id)).slice(0, 4) };
+    return { c, items: rest.filter((a) => ids.has(a.category_id)).slice(0, 4) };
   }).filter((s) => s.items.length);
   return (
     <>
@@ -48,8 +48,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <Link href={`/${lang}/article/${lead.slug}`} className="group -mx-4 mb-4 block sm:mx-0">
               <Thumb a={lead} eager className="aspect-video w-full sm:rounded" />
               <div className="px-4 pt-3 sm:px-0">
-                <h2 className="text-[1.65rem] leading-tight group-hover:text-accent md:text-4xl">{lead.headline}</h2>
-                {lead.summary && <p className="mt-2 line-clamp-3 text-muted md:text-lg">{lead.summary}</p>}
+                <h2 className="text-xl leading-snug group-hover:text-accent md:text-3xl">{lead.headline}</h2>
+                {lead.summary && <p className="mt-2 line-clamp-2 text-sm text-muted md:text-base">{lead.summary}</p>}
                 <Meta a={lead} lang={lang} categories={categories} />
               </div>
             </Link>
@@ -65,16 +65,31 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               ))}
             </div>
           )}
-          <section>
-            <SectionTitle href={`/${lang}/latest`} more={t.more}>{t.latest}</SectionTitle>
-            {articles && articles.length > 0 && !latest.length ? null : <Stories items={articles && latest} lang={lang} categories={categories} />}
-          </section>
+          {/* Latest is skipped only when the stories above already show everything published. */}
+          {(!articles?.length || latest.length > 0) && (
+            <section>
+              <SectionTitle href={`/${lang}/latest`} more={t.more}>{t.latest}</SectionTitle>
+              <Stories items={articles && latest} lang={lang} categories={categories} />
+            </section>
+          )}
           {sections.map(({ c, items }) => (
             <section key={c.id} className="mt-8">
               <SectionTitle href={`/${lang}/category/${c.slug}`} more={t.more}>{lang === "hi" ? c.name_hi : c.name_en}</SectionTitle>
               <Stories items={items} lang={lang} />
             </section>
           ))}
+          <section className="mt-8">
+            <SectionTitle href={`/${lang}/sections`} more={t.more}>{t.sections}</SectionTitle>
+            <ul className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
+              {categories.filter((c) => !c.parent_id).map((c) => (
+                <li key={c.id}>
+                  <Link href={`/${lang}/category/${c.slug}`} className="flex h-full items-center justify-between rounded border border-l-4 border-line border-l-accent bg-white px-3 py-3 font-semibold hover:text-accent">
+                    {lang === "hi" ? c.name_hi : c.name_en}<span aria-hidden className="text-muted">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
         <aside>
           <SectionTitle href={`/${lang}/states`} more={t.more}>{t.statesShort}</SectionTitle>

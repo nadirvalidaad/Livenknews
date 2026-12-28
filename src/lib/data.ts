@@ -115,3 +115,12 @@ export async function getPlace(lang: Lang, slug: string) {
   if (error) throw error;
   return data as Place | null;
 }
+
+export async function getSlugByCode(code: string) {
+  if (!/^[0-9a-f]{8}$/.test(code)) return null;
+  const { data, error } = await db().from("articles").select("slug, language_code")
+    .gte("id", `${code}-0000-0000-0000-000000000000`).lte("id", `${code}-ffff-ffff-ffff-ffffffffffff`)
+    .eq("status", "published").is("deleted_at", null).limit(1).maybeSingle();
+  if (error) throw error;
+  return data as { slug: string; language_code: string } | null;
+}

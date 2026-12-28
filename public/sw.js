@@ -1,6 +1,6 @@
 // Readers only. The newsroom and all database calls always go straight to the network.
-const PAGES = "nk-pages-v1";
-const FILES = "nk-files-v1";
+const PAGES = "nk-pages-v2";
+const FILES = "nk-files-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(FILES).then((c) => c.addAll(["/offline.html", "/icon-192.png"])).then(() => self.skipWaiting()));

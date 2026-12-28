@@ -23,7 +23,7 @@ export function Menu({ lang, categories }: { lang: Lang; categories: Category[] 
   return (
     <div id="menu" popover="auto" className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-80 max-w-[86vw] overflow-y-auto bg-white text-ink shadow-2xl backdrop:bg-navy/60">
       <div className="flex items-center justify-between border-b-4 border-accent bg-navy px-4 py-3">
-        <Logo light />
+        <Logo />
         <button type="button" onClick={close} aria-label={t.close} className="p-2 text-white"><Icon name="close" className="h-6 w-6" /></button>
       </div>
       <nav onClick={(e) => (e.target as HTMLElement).closest("a") && close()} className="divide-y divide-line">

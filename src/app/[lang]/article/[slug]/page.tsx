@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
+import { shortPath } from "@/lib/share";
 import { ShareCard } from "@/components/ShareCard";
 import { SaveButton } from "@/components/Saved";
 import { Progress, TextSize } from "@/components/Reading";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const photo = featured(a.article_media);
   const title = a.seo_title || a.headline;
   const description = a.seo_description || a.summary || undefined;
-  return { title, description, alternates: { canonical: url, languages }, openGraph: { ...(photo && { images: [photoUrl(photo.object_path)] }), type: "article", title, description, url, publishedTime: a.published_at, modifiedTime: a.updated_at } };
+  return { title, description, alternates: { canonical: url, languages }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -72,8 +73,8 @@ export default async function ArticlePage({ params }: Props) {
         </div>
       </div>
       <div className="my-4 flex flex-wrap items-center gap-2">
-        <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${lang}/article/${encodeURIComponent(a.slug)}`} label={t.share} copied={t.copied} />
-        <ShareCard title={a.headline} category={category && (lang === "hi" ? category.name_hi : category.name_en)} date={formatDate(a.published_at, lang)} photo={photo ? photoUrl(photo.object_path) : undefined} label={t.card} busyLabel={t.cardBusy} failed={t.cardFailed} />
+        <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}${shortPath(a.id)}`} label={t.share} copied={t.copied} />
+        <ShareCard path={shortPath(a.id)} title={a.headline} category={category && (lang === "hi" ? category.name_hi : category.name_en)} date={formatDate(a.published_at, lang)} photo={photo ? photoUrl(photo.object_path) : undefined} label={t.card} busyLabel={t.cardBusy} failed={t.cardFailed} />
         <SaveButton slug={a.slug} title={a.headline} lang={lang} />
         <TextSize lang={lang} />
       </div>
