@@ -36,6 +36,17 @@ function render(node: Doc, key: number): ReactNode {
   }
 }
 
-export function RichBody({ doc }: { doc: Doc }) {
-  return render(doc, 0);
+/** `ads` are placed after every `every` paragraphs, never after the final block. */
+export function RichBody({ doc, ads = [], every = 3 }: { doc: Doc; ads?: ReactNode[]; every?: number }) {
+  if (!ads.length || doc.type !== "doc") return render(doc, 0);
+  const blocks = doc.content ?? [];
+  const out: ReactNode[] = [];
+  let seen = 0;
+  let used = 0;
+  blocks.forEach((node, i) => {
+    out.push(render(node, i));
+    if (node.type === "paragraph" && node.content?.length && ++seen % every === 0 && used < ads.length && i < blocks.length - 1)
+      out.push(<div key={`ad-${used}`}>{ads[used++]}</div>);
+  });
+  return <div className="rich text-lg leading-8">{out}</div>;
 }

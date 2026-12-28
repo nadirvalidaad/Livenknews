@@ -6,6 +6,7 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { AdSlot } from "@/components/AdSlot";
 import { catchPrompt, Install } from "@/components/Install";
 import { Icon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
@@ -62,7 +63,11 @@ export default async function Layout({ children, params }: { children: React.Rea
           </nav>
         </header>
         <Menu lang={lang} categories={categories} />
-        <main id="main" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-5">{children}</main>
+        <main id="main" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-5">
+          <AdSlot slot="header" lang={lang} />
+          {children}
+          <AdSlot slot="footer" lang={lang} />
+        </main>
         <footer className="mt-10 border-t-4 border-accent bg-navy px-4 py-8 text-sm text-white/75">
           <div className="mx-auto grid max-w-6xl gap-6">
             <div className="justify-self-start"><Logo tagline={t.tagline} className="h-24" /></div>

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/browser";
 import { Mark } from "@/components/Logo";
 import { IdCard } from "./IdCard";
 import { Team } from "./Team";
+import { Ads } from "./Ads";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
 
@@ -20,7 +21,7 @@ export function Desk({ userId }: { userId: string }) {
   const [card, setCard] = useState(false);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"mine" | "all" | "team">("mine");
+  const [tab, setTab] = useState<"mine" | "all" | "team" | "ads">("mine");
 
   const isEditor = role === "super_admin" || role === "chief_editor";
 
@@ -66,12 +67,12 @@ export function Desk({ userId }: { userId: string }) {
       {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
       {isEditor && !editing && (
         <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
-          {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"]] as const).filter(([key]) => key !== "team" || role === "super_admin").map(([key, label]) => (
+          {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => (key !== "team" && key !== "ads") || role === "super_admin").map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-1 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
-      {tab === "team" && !editing ? <Team userId={userId} /> : editing ? (
+      {tab === "team" && !editing ? <Team userId={userId} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
           userId={userId} isAdmin={isEditor} categories={categories} places={places}
           article={editing === "new" ? null : editing}

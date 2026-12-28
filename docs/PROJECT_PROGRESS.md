@@ -46,3 +46,9 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Short share link `/n/<first 8 of article id>`; link preview card; chat-app crawlers allowed in robots (search engines still blocked).
 - New photo uploads: max 1280px, logo stamped top-right. Older photos unchanged.
 - Not verified on a real phone or with a real WhatsApp preview.
+
+## 2026-12-29 — Milestone 2: ads control
+- Newsroom → Ads (super admin): paste code, choose position, device, language; on/off per ad and for all; in-article count and spacing (`site_settings.ads`).
+- Ad code runs in a sandboxed iframe without `allow-same-origin`. Popunder / social-bar formats do not work this way, by design.
+- Privacy policy text updated for ads. No migration needed.
+- Tested with a mock ad only; not with real Adsterra code or a real admin login.

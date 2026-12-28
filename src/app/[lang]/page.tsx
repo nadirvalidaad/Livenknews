@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdSlot } from "@/components/AdSlot";
 import { MyStateBanner } from "@/components/MyState";
 import { Meta, SectionTitle, Stories, Thumb } from "@/components/Stories";
 import { getArticles, getCategories, getStates } from "@/lib/data";
@@ -44,6 +45,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <MyStateBanner lang={lang} states={states} />
       <div className="grid gap-10 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
+          <AdSlot slot="home_top" lang={lang} />
           {lead && (
             <Link href={`/${lang}/article/${lead.slug}`} className="group -mx-4 mb-4 block sm:mx-0">
               <Thumb a={lead} eager className="aspect-video w-full sm:rounded" />
@@ -54,6 +56,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               </div>
             </Link>
           )}
+          <AdSlot slot="home_middle" lang={lang} />
           {top.length > 0 && (
             <div className="mb-8 grid grid-cols-2 gap-3 border-t border-line pt-4">
               {top.map((a) => (

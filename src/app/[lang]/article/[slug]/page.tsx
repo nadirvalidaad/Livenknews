@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
+import { AdFrame } from "@/components/AdFrame";
+import { AdSlot } from "@/components/AdSlot";
+import { pickAds } from "@/lib/ads";
+import { getAds } from "@/lib/data";
 import { shortPath } from "@/lib/share";
 import { ShareCard } from "@/components/ShareCard";
 import { SaveButton } from "@/components/Saved";
@@ -44,6 +48,13 @@ export default async function ArticlePage({ params }: Props) {
   const related = found?.filter((r) => r.id !== a.id) ?? [];
   const category = categories.find((c) => c.id === a.category_id);
   const photo = featured(a.article_media);
+  const { ads, settings } = await getAds();
+  const inline = pickAds(ads, "article_inline", lang, a.category_id);
+  // One pasted code can fill several positions; several codes take turns.
+  const inlineAds = inline.length ? Array.from({ length: settings.inline_count }, (_, i) => {
+    const ad = inline[i % inline.length];
+    return <AdFrame key={i} code={ad.code} device={ad.device} label={lang === "hi" ? "विज्ञापन" : "Advertisement"} />;
+  }) : [];
   const jsonLd = {
     ...(photo && { image: [photoUrl(photo.object_path)] }),
     "@context": "https://schema.org", "@type": "NewsArticle", headline: a.headline, inLanguage: lang,
@@ -59,6 +70,7 @@ export default async function ArticlePage({ params }: Props) {
         <Link href={`/${lang}`}>{t.home}</Link>
         {category && <><span aria-hidden>›</span><Link href={`/${lang}/category/${category.slug}`} className="font-bold text-accent">{lang === "hi" ? category.name_hi : category.name_en}</Link></>}
       </nav>
+      <AdSlot slot="article_top" lang={lang} categoryId={a.category_id} />
       <h1 className="text-[1.75rem] leading-tight md:text-4xl">{a.headline}</h1>
       {a.summary && <p className="mt-3 border-l-4 border-accent pl-3 text-lg text-muted">{a.summary}</p>}
       <div className="mt-4 flex items-center gap-3 border-y border-line py-3 text-sm text-muted">
@@ -90,7 +102,8 @@ export default async function ArticlePage({ params }: Props) {
           )}
         </figure>
       )}
-      {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} /> : <Body text={a.content_text ?? ""} />}
+      {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} ads={inlineAds} every={settings.every} /> : <Body text={a.content_text ?? ""} />}
+      <AdSlot slot="article_bottom" lang={lang} categoryId={a.category_id} />
       {related.length > 0 && (
         <div className="mt-10">
           <SectionTitle>{t.related}</SectionTitle>
