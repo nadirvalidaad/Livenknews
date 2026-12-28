@@ -24,7 +24,7 @@ export type Place = { id: string; location_type: string; name_en: string; name_h
 
 const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
-type Filter = { categoryIds?: string[]; locationId?: string; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number };
+type Filter = { categoryIds?: string[]; locationIds?: string[]; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number };
 
 /** Returns null when the database cannot be reached, so pages never show an outage as "no news". */
 export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[] | null> {
@@ -32,7 +32,7 @@ export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[]
     let q = db().from("articles").select(fields).eq("language_code", lang).eq("status", "published").is("deleted_at", null)
       .order("published_at", { ascending: f.oldestFirst ?? false }).limit(f.limit ?? 30);
     if (f.categoryIds) q = q.in("category_id", f.categoryIds);
-    if (f.locationId) q = q.eq("location_id", f.locationId);
+    if (f.locationIds) q = q.in("location_id", f.locationIds);
     if (f.authorId) q = q.eq("author_id", f.authorId);
     if (f.search) q = q.or(`headline.ilike.%${f.search}%,content_text.ilike.%${f.search}%`);
     const { data, error } = await q;
@@ -79,6 +79,17 @@ const placeFields = "id,location_type,name_en,name_hi,slug_en,slug_hi";
 export async function getStates(): Promise<Place[]> {
   try {
     const { data, error } = await db().from("locations").select(placeFields).in("location_type", ["state", "union_territory"]).eq("is_active", true).order("name_en");
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+export async function getDistricts(stateId: string): Promise<Place[]> {
+  try {
+    const { data, error } = await db().from("locations").select(placeFields).eq("parent_id", stateId).eq("location_type", "district").eq("is_active", true).order("name_en");
     if (error) throw error;
     return data;
   } catch (e) {

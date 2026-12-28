@@ -75,6 +75,14 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
   async function save(status: string) {
     if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
     if (status === "published" && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
+    if (status === "published") {
+      // Catches a story written in one language but filed under the other edition.
+      const letters = `${v.headline} ${v.content_text}`;
+      const hindi = letters.match(/[\u0900-\u097F]/g)?.length ?? 0;
+      const latin = letters.match(/[A-Za-z]/g)?.length ?? 0;
+      if (v.language_code === "hi" && latin > hindi * 2 && !confirm("यह खबर English में लगती है, पर Language हिन्दी चुनी है। फिर भी publish करें?")) return;
+      if (v.language_code === "en" && hindi > latin && !confirm("This story looks Hindi, but the language is English. Publish anyway?")) return;
+    }
     setBusy(true);
     setError("");
     const db = supabase();
