@@ -4,7 +4,7 @@ import { supabase } from "@/lib/browser";
 import { Team } from "./Team";
 import { Editor, type Draft, type Option } from "./Editor";
 
-const fields = "id,headline,summary,content_text,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at";
+const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);

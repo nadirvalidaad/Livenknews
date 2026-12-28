@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
+import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
 import { SectionTitle, Stories } from "@/components/Stories";
 import { getArticle, getArticles, getAuthor, getCategories, getTranslation } from "@/lib/data";
@@ -64,7 +65,7 @@ export default async function ArticlePage({ params }: Props) {
       </div>
       <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${lang}/article/${encodeURIComponent(a.slug)}`} label={t.share} copied={t.copied} />
       {photo && <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="mb-6 w-full" />}
-      <Body text={a.content_text ?? ""} />
+      {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} /> : <Body text={a.content_text ?? ""} />}
       {related.length > 0 && (
         <div className="mt-10">
           <SectionTitle>{t.related}</SectionTitle>

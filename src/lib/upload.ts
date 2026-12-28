@@ -15,15 +15,20 @@ async function compress(file: File) {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read this photo."))), "image/jpeg", 0.82));
 }
 
-export async function setArticlePhoto(articleId: string, userId: string, file: File, alt: string) {
-  const db = supabase();
+export async function uploadPhoto(userId: string, file: File) {
   const blob = await compress(file);
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const uploaded = await db.storage.from("article-media-public").upload(path, blob, { contentType: "image/jpeg" });
-  if (uploaded.error) throw uploaded.error;
+  const { error } = await supabase().storage.from("article-media-public").upload(path, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return { path, size: blob.size };
+}
+
+export async function setArticlePhoto(articleId: string, userId: string, file: File, alt: string) {
+  const db = supabase();
+  const { path, size } = await uploadPhoto(userId, file);
   const added = await db.from("article_media").insert({
     article_id: articleId, bucket_id: "article-media-public", object_path: path, media_type: "image",
-    mime_type: "image/jpeg", file_size_bytes: blob.size, alt_text: alt, is_featured: true, uploaded_by: userId,
+    mime_type: "image/jpeg", file_size_bytes: size, alt_text: alt, is_featured: true, uploaded_by: userId,
   }).select("id").single();
   if (added.error) throw added.error;
   const old = await db.from("article_media").update({ is_featured: false }).eq("article_id", articleId).neq("id", added.data.id);

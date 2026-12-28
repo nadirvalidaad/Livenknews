@@ -1,17 +1,27 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { RichEditor } from "./RichEditor";
+import type { JSONContent } from "@tiptap/react";
 import { setArticlePhoto } from "@/lib/upload";
 
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Draft = {
-  id: string; headline: string; summary: string | null; content_text: string | null; language_code: "hi" | "en";
+  id: string; headline: string; summary: string | null; content_text: string | null; content_json: JSONContent | null; language_code: "hi" | "en";
   category_id: string; location_id: string; slug: string; status: string; revision: number;
   is_breaking: boolean; is_featured: boolean; updated_at: string;
 };
 
 const slugify = (s: string) =>
   s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "story";
+
+// Older stories have only plain text; turn it into paragraphs for the editor.
+const fromText = (text: string): JSONContent => ({
+  type: "doc",
+  content: text.split(/\n\s*\n/).filter((b) => b.trim()).map((b) =>
+    b.startsWith("## ") ? { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: b.slice(3) }] }
+      : { type: "paragraph", content: [{ type: "text", text: b.trim() }] }),
+});
 
 type Props = {
   userId: string; isAdmin: boolean; article: Draft | null;
@@ -33,6 +43,8 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
     is_breaking: article?.is_breaking ?? false,
     is_featured: article?.is_featured ?? false,
   });
+  const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
+  const [uploading, setUploading] = useState(false);
   const set = (key: keyof typeof v, value: string | boolean) => setV((old) => ({ ...old, [key]: value }));
   const [history, setHistory] = useState<{ revision: number; headline: string; status_snapshot: string; created_at: string }[]>([]);
   useEffect(() => {
@@ -44,11 +56,11 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
 
   async function save(status: string) {
     if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
-    if (status === "published" && !v.content_text.trim()) return setError("Write the story before publishing.");
+    if (status === "published" && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     setBusy(true);
     setError("");
     const db = supabase();
-    const content = { headline: v.headline.trim(), summary: v.summary.trim() || null, content_text: v.content_text };
+    const content = { headline: v.headline.trim(), summary: v.summary.trim() || null, content_text: v.content_text, content_json: body };
     const editorial = isAdmin ? { is_breaking: v.is_breaking, is_featured: v.is_featured } : {};
     try {
       let id = article?.id;
@@ -98,9 +110,13 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       </label>
       <label className="grid gap-1 text-sm">Headline<input className="field" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
-      <p className="text-xs text-muted">Formatting: blank line = new paragraph, ## subheading, &gt; quote, - list</p>
-      <label className="grid gap-1 text-sm">Story<textarea className="field" rows={14} value={v.content_text} onChange={(e) => set("content_text", e.target.value)} /></label>
-      <label className="grid gap-1 text-sm">{article ? "Replace photo (optional)" : "Photo (optional)"}
+      <div className="grid gap-1 text-sm">Story
+        <div className="text-base">
+          <RichEditor initial={body} userId={userId} onUploading={setUploading}
+            onChange={(json, text) => { setBody(json); set("content_text", text); }} />
+        </div>
+      </div>
+      <label className="grid gap-1 text-sm">{article ? "Replace main photo (optional)" : "Main photo (optional)"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       </label>
       {([["category_id", "Category", categories], ["location_id", "Location", places]] as const).map(([key, label, options]) => (
@@ -116,11 +132,11 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       ))}
       {error && <p role="alert" className="text-accent">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
+        <button type="button" disabled={busy || uploading} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
         {published
-          ? <button type="button" disabled={busy} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
-          : <button type="button" disabled={busy} className="btn" onClick={() => save("draft")}>Save draft</button>}
-        <button type="button" disabled={busy} className="btn" onClick={onClose}>Back</button>
+          ? <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
+          : <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("draft")}>Save draft</button>}
+        <button type="button" disabled={busy || uploading} className="btn" onClick={onClose}>Back</button>
       </div>
       {history.length > 0 && (
         <details className="text-sm">
