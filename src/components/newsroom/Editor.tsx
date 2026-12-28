@@ -5,12 +5,14 @@ import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
 import { setArticlePhoto } from "@/lib/upload";
+import type { Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Draft = {
   id: string; headline: string; summary: string | null; content_text: string | null; content_json: JSONContent | null; language_code: "hi" | "en";
   category_id: string; location_id: string; slug: string; status: string; revision: number;
   is_breaking: boolean; is_featured: boolean; updated_at: string;
+  published_at: string | null; author_id: string; article_media: Media[];
 };
 
 const slugify = (s: string) =>

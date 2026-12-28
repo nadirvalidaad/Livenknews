@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 import { Team } from "./Team";
+import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
 
-const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at";
+const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,article_media(object_path,alt_text,is_featured)";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);
@@ -14,10 +15,13 @@ export function Desk({ userId }: { userId: string }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditing] = useState<Draft | "new" | null>(null);
   const [error, setError] = useState("");
+  const [authors, setAuthors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"mine" | "all" | "team">("mine");
 
   const load = useCallback(async () => {
     const db = supabase();
+    setLoading(true);
     const [a, c, l, r] = await Promise.all([
       (tab === "all" ? db.from("articles").select(fields) : db.from("articles").select(fields).eq("author_id", userId))
         .is("deleted_at", null).order("updated_at", { ascending: false }).limit(100),
@@ -27,7 +31,13 @@ export function Desk({ userId }: { userId: string }) {
     ]);
     const failed = a.error ?? c.error ?? l.error ?? r.error;
     setError(failed?.message ?? "");
-    setArticles((a.data ?? []) as Draft[]);
+    const list = (a.data ?? []) as unknown as Draft[];
+    setArticles(list);
+    setLoading(false);
+    if (tab === "all" && list.length) {
+      const { data } = await db.from("profiles").select("id,display_name,full_name").in("id", [...new Set(list.map((x) => x.author_id))]);
+      setAuthors(Object.fromEntries((data ?? []).map((p) => [p.id, p.display_name ?? p.full_name])));
+    }
     setCategories(c.data ?? []);
     setPlaces(l.data ?? []);
     const role = r.data?.roles as unknown as { code: string } | null;
@@ -59,20 +69,10 @@ export function Desk({ userId }: { userId: string }) {
           onClose={() => { setEditing(null); void load(); }}
         />
       ) : (
-        <>
-          <button onClick={() => setEditing("new")} className="btn-primary mb-4">New article</button>
-          {!articles.length && <p className="text-muted">No articles yet.</p>}
-          <ul className="divide-y divide-line">
-            {articles.map((a) => (
-              <li key={a.id}>
-                <button onClick={() => setEditing(a)} className="block w-full py-3 text-left">
-                  <span className="font-head text-lg font-bold">{a.headline}</span>
-                  <span className="block text-sm text-muted">{a.language_code.toUpperCase()} · {a.status}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ArticleList
+          articles={articles} categories={categories} authors={authors} loading={loading}
+          showAuthor={tab === "all"} onOpen={setEditing} onNew={() => setEditing("new")}
+        />
       )}
     </main>
   );
