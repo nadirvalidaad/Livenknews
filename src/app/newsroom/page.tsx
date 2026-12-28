@@ -1,6 +1,7 @@
 "use client";
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { Desk } from "@/components/newsroom/Desk";
 import { supabase } from "@/lib/browser";
 
@@ -12,6 +13,7 @@ export default function Newsroom() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((_e, s) => setSession(s));
@@ -36,7 +38,8 @@ export default function Newsroom() {
   if (session && needsPassword)
     return (
       <main className="mx-auto max-w-sm px-4 py-16">
-        <h1 className="mb-6 text-3xl">Set your password</h1>
+        <div className="mb-8 flex justify-center"><Logo tagline="Newsroom" /></div>
+        <h1 className="mb-6 text-2xl">Set your password</h1>
         <form action={savePassword} className="grid gap-3">
           <input name="password" type="password" required minLength={8} autoComplete="new-password" aria-label="New password" className="field" />
           {error && <p role="alert" className="text-accent">{error}</p>}
@@ -46,11 +49,13 @@ export default function Newsroom() {
     );
   if (session) return <Desk key={session.user.id} userId={session.user.id} />;
   return (
-    <main className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="mb-6 text-3xl">Newsroom sign in</h1>
-      <form action={signIn} className="grid gap-3">
+    <main className="mx-auto max-w-sm px-4 py-12">
+      <div className="mb-8 flex justify-center"><Logo tagline="Newsroom" /></div>
+      <form action={signIn} className="grid gap-4 rounded border border-line border-t-4 border-t-accent bg-white p-5 shadow-sm">
+        <h1 className="text-2xl">Newsroom sign in</h1>
         <label className="grid gap-1 text-sm">Email<input name="email" type="email" required autoComplete="username" className="field" /></label>
-        <label className="grid gap-1 text-sm">Password<input name="password" type="password" required autoComplete="current-password" className="field" /></label>
+        <label className="grid gap-1 text-sm">Password<input name="password" type={show ? "text" : "password"} required autoComplete="current-password" className="field" /></label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />Show password</label>
         {error && <p role="alert" className="text-accent">{error}</p>}
         <button disabled={busy} className="btn-primary">{busy ? "Signing in…" : "Sign in"}</button>
       </form>

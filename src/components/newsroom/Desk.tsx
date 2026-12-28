@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { Mark } from "@/components/Logo";
 import { Team } from "./Team";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
@@ -50,15 +51,18 @@ export function Desk({ userId }: { userId: string }) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
-      <header className="mb-6 flex items-center justify-between border-b-2 border-navy pb-3">
-        <h1 className="text-2xl">Newsroom</h1>
-        <button onClick={() => supabase().auth.signOut()} className="text-sm underline">Sign out</button>
+      <header className="mb-5 flex items-center justify-between gap-2 border-b-2 border-navy pb-3">
+        <h1 className="flex items-center gap-2 text-xl"><Mark className="h-8" />Newsroom</h1>
+        <div className="flex gap-2">
+          <a href="/hi" target="_blank" rel="noopener" className="btn whitespace-nowrap !px-3 text-sm">View site</a>
+          <button type="button" onClick={() => confirm("Sign out?") && supabase().auth.signOut()} className="btn whitespace-nowrap !px-3 text-sm">Sign out</button>
+        </div>
       </header>
       {error && <p role="alert" className="mb-4 text-accent">{error}</p>}
       {isAdmin && !editing && (
-        <nav className="mb-4 flex gap-2">
+        <nav className="mb-4 grid grid-cols-3 gap-1 rounded border border-line bg-white p-1">
           {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"]] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={tab === key ? "btn-primary" : "btn"}>{label}</button>
+            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}

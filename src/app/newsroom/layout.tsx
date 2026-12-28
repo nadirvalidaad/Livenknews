@@ -1,5 +1,8 @@
 import "@fontsource/source-serif-4/700.css";
 import "@fontsource/noto-serif-devanagari/700.css";
+import "@fontsource/barlow-condensed/800-italic.css";
+import "@fontsource/noto-sans-devanagari/400.css";
+import "@fontsource/noto-sans-devanagari/700.css";
 import "../globals.css";
 import type { Metadata } from "next";
 

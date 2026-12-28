@@ -24,7 +24,7 @@ export type Place = { id: string; location_type: string; name_en: string; name_h
 
 const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured)";
 
-type Filter = { categoryIds?: string[]; locationId?: string; search?: string; oldestFirst?: boolean; limit?: number };
+type Filter = { categoryIds?: string[]; locationId?: string; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number };
 
 /** Returns null when the database cannot be reached, so pages never show an outage as "no news". */
 export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[] | null> {
@@ -33,6 +33,7 @@ export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[]
       .order("published_at", { ascending: f.oldestFirst ?? false }).limit(f.limit ?? 30);
     if (f.categoryIds) q = q.in("category_id", f.categoryIds);
     if (f.locationId) q = q.eq("location_id", f.locationId);
+    if (f.authorId) q = q.eq("author_id", f.authorId);
     if (f.search) q = q.or(`headline.ilike.%${f.search}%,content_text.ilike.%${f.search}%`);
     const { data, error } = await q;
     if (error) throw error;

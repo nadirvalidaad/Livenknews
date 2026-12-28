@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Stories } from "@/components/Stories";
+import Link from "next/link";
+import { PageTitle, Stories } from "@/components/Stories";
 import { getArticles, getCategories } from "@/lib/data";
-import { toLang } from "@/lib/i18n";
+import { text, toLang } from "@/lib/i18n";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -23,10 +24,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CategoryPage({ params }: Props) {
   const { lang, all, category, name } = await load(params);
   const ids = [category.id, ...all.filter((c) => c.parent_id === category.id).map((c) => c.id)];
+  const parent = all.find((c) => c.id === category.parent_id) ?? category;
+  const children = all.filter((c) => c.parent_id === parent.id);
+  const chip = (on: boolean) => `shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${on ? "border-navy bg-navy text-white" : "border-line bg-white"}`;
   return (
-    <>
-      <h1 className="mb-4 text-3xl">{name}</h1>
+    <div className="mx-auto max-w-3xl">
+      <PageTitle>{name}</PageTitle>
+      {children.length > 0 && (
+        <nav className="scrollbar-none -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
+          {[parent, ...children].map((c, i) => <Link key={c.id} href={`/${lang}/category/${c.slug}`} className={chip(c.id === category.id)}>{i === 0 ? text[lang].all : lang === "hi" ? c.name_hi : c.name_en}</Link>)}
+        </nav>
+      )}
       <Stories items={await getArticles(lang, { categoryIds: ids })} lang={lang} />
-    </>
+    </div>
   );
 }

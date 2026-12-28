@@ -2,62 +2,76 @@ import "@fontsource/source-serif-4/700.css";
 import "@fontsource/noto-serif-devanagari/700.css";
 import "@fontsource/noto-sans-devanagari/400.css";
 import "@fontsource/noto-sans-devanagari/700.css";
+import "@fontsource/barlow-condensed/800-italic.css";
 import "../globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Icon } from "@/components/Icons";
+import { Logo } from "@/components/Logo";
+import { EditionLink, NavLink } from "@/components/NavLink";
 import { Menu, MenuButton } from "@/components/SiteNav";
 import { getCategories } from "@/lib/data";
 import { pages } from "@/lib/pages";
-import { text, toLang } from "@/lib/i18n";
+import { formatToday, text, toLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "LIVE NK NEWS", template: "%s | LIVE NK NEWS" },
+  openGraph: { siteName: "LIVE NK NEWS", images: ["/og.png"] },
   robots: { index: false, follow: false }, // switch on at launch
 };
+export const viewport: Viewport = { themeColor: "#0d1830" };
 
 export default async function Layout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {
   const lang = toLang((await params).lang);
   const t = text[lang];
   const categories = await getCategories();
   const top = categories.filter((c) => !c.parent_id);
-  const tab = "flex flex-col items-center gap-0.5 py-2";
   const other = lang === "hi" ? "en" : "hi";
+  const section = "shrink-0 border-b-[3px] border-transparent px-3 py-2.5";
+  const tab = "flex flex-col items-center gap-0.5 pb-1.5 pt-2";
+  const here = "text-accent";
   return (
     <html lang={lang}>
       <body className="pb-16 md:pb-0">
-        <header className="bg-navy text-white">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-            <div className="flex items-center gap-3">
-              <MenuButton label={t.menu} />
-              <Link href={`/${lang}`} className="flex items-center gap-1.5 font-head text-xl font-bold tracking-tight">
-                LIVE <span className="bg-accent px-1.5 py-0.5 leading-none">NK</span> NEWS
-              </Link>
-            </div>
-            <div className="flex gap-4 text-sm">
-              <Link href={`/${lang}/search`}>{t.search}</Link>
-              <Link href={`/${other}`} lang={other}>{other === "hi" ? "हिन्दी" : "English"}</Link>
-            </div>
+        <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>
+        <div className="bg-navy text-white">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 text-xs">
+            <span>{formatToday(lang)}</span>
+            <EditionLink to={other} className="rounded-sm border border-white/40 px-2.5 py-0.5 font-semibold">{other === "hi" ? "हिन्दी" : "English"}</EditionLink>
           </div>
-          <nav className="mx-auto flex max-w-6xl gap-5 overflow-x-auto whitespace-nowrap border-t border-white/15 px-4 py-2 text-sm">
-            <Link href={`/${lang}`}>{t.home}</Link>
-            {top.map((c) => <Link key={c.id} href={`/${lang}/category/${c.slug}`}>{lang === "hi" ? c.name_hi : c.name_en}</Link>)}
+        </div>
+        <header className="sticky top-0 z-20 border-b border-line bg-white shadow-sm">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-2.5">
+            <MenuButton label={t.menu} className="p-2 text-navy" />
+            <Link href={`/${lang}`} aria-label="LIVE NK NEWS"><Logo tagline={t.tagline} /></Link>
+            <Link href={`/${lang}/search`} aria-label={t.search} className="p-2 text-navy"><Icon name="search" className="h-6 w-6" /></Link>
+          </div>
+          <nav className="scrollbar-none mx-auto flex max-w-6xl overflow-x-auto whitespace-nowrap border-t border-line px-1 text-sm font-semibold">
+            <NavLink href={`/${lang}`} className={section} active="!border-accent text-accent">{t.home}</NavLink>
+            <NavLink href={`/${lang}/latest`} className={section} active="!border-accent text-accent">{t.latestShort}</NavLink>
+            {top.map((c) => <NavLink key={c.id} href={`/${lang}/category/${c.slug}`} className={section} active="!border-accent text-accent">{lang === "hi" ? c.name_hi : c.name_en}</NavLink>)}
           </nav>
         </header>
         <Menu lang={lang} categories={categories} />
-        <main className="mx-auto min-h-[60vh] max-w-6xl px-4 py-6">{children}</main>
-        <footer className="border-t border-line px-4 py-8 text-center text-sm text-muted">
-          <p className="font-head font-bold text-navy">LIVE NK NEWS</p>
-          <p>{t.tagline}</p>
-          <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
-            {Object.entries(pages).map(([slug, p]) => <li key={slug}><Link href={`/${lang}/${slug}`}>{p[lang].title}</Link></li>)}
-          </ul>
+        <main id="main" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-5">{children}</main>
+        <footer className="mt-10 border-t-4 border-accent bg-navy px-4 py-8 text-sm text-white/75">
+          <div className="mx-auto grid max-w-6xl gap-6">
+            <div><Logo light tagline={t.tagline} /></div>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-3 md:flex md:flex-wrap md:gap-x-6">
+              <li><Link href={`/${lang}/sections`}>{t.sections}</Link></li>
+              <li><Link href={`/${lang}/states`}>{t.statesShort}</Link></li>
+              {Object.entries(pages).map(([slug, p]) => <li key={slug}><Link href={`/${lang}/${slug}`}>{p[lang].title}</Link></li>)}
+            </ul>
+            <p className="border-t border-white/15 pt-4 text-xs">© {new Date().getFullYear()} LIVE NK NEWS</p>
+          </div>
         </footer>
-        <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-line bg-white text-xs text-navy md:hidden">
-          <Link href={`/${lang}`} className={tab}><span aria-hidden className="text-xl leading-6">⌂</span>{t.home}</Link>
-          <Link href={`/${lang}#states`} className={tab}><span aria-hidden className="text-xl leading-6">◎</span>{t.statesShort}</Link>
-          <Link href={`/${lang}/search`} className={tab}><span aria-hidden className="text-xl leading-6">⌕</span>{t.search}</Link>
-          <div className={tab}><MenuButton label={t.menu} /><span aria-hidden>{t.menu}</span></div>
+        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] text-[0.68rem] font-semibold text-navy md:hidden">
+          <NavLink href={`/${lang}`} className={tab} active={here}><Icon name="home" />{t.home}</NavLink>
+          <NavLink href={`/${lang}/latest`} className={tab} active={here}><Icon name="clock" />{t.latestShort}</NavLink>
+          <NavLink href={`/${lang}/states`} className={tab} active={here}><Icon name="pin" />{t.statesShort}</NavLink>
+          <NavLink href={`/${lang}/saved`} className={tab} active={here}><Icon name="bookmark" />{t.savedShort}</NavLink>
+          <MenuButton label={t.menu} showLabel className={tab} />
         </nav>
       </body>
     </html>

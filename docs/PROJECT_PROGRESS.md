@@ -27,3 +27,9 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Article photo upload (028) and anonymous read fix (027).
 - Still broken for anonymous visitors: policies on article_tags, advertisements, ad_placements, site_settings call private.* (fix before using them publicly).
 - Photos of drafts are in the public bucket under unguessable names.
+
+## 2026-12-28: frontend redesign
+- New NK logo, favicon, app icons, share image and web manifest.
+- New pages: latest (timeline), sections, states (pick "my state"), saved stories, reporter page, 404.
+- Article page: progress bar, text size, save, edition switch. Newsroom buttons and header reworked.
+- Checked with phone-size screenshots against local sample data, not against the live site or a real device.

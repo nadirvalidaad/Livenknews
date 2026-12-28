@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Stories } from "@/components/Stories";
+import { getArticles, getAuthor } from "@/lib/data";
+import { toLang } from "@/lib/i18n";
+
+type Props = { params: Promise<{ lang: string; id: string }> };
+
+async function load(params: Props["params"]) {
+  const p = await params;
+  const lang = toLang(p.lang);
+  if (!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(p.id)) notFound();
+  const author = await getAuthor(p.id);
+  if (!author) notFound();
+  return { lang, id: p.id, author };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, id, author } = await load(params);
+  return { title: author.name, alternates: { canonical: `/${lang}/author/${id}` } };
+}
+
+export default async function AuthorPage({ params }: Props) {
+  const { lang, id, author } = await load(params);
+  return (
+    <div className="mx-auto max-w-2xl">
+      <header className="mb-5 flex items-center gap-4 border-b-2 border-navy pb-4">
+        <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-2xl text-white">{author.name.charAt(0)}</span>
+        <div>
+          <h1 className="text-2xl">{author.name}</h1>
+          {author.designation && <p className="text-muted">{author.designation}</p>}
+        </div>
+      </header>
+      <Stories items={await getArticles(lang, { authorId: id })} lang={lang} />
+    </div>
+  );
+}

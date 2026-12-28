@@ -55,11 +55,11 @@ export function RichEditor({ initial, userId, onChange, onUploading }: Props) {
     ["↶", "Undo", false, () => c().undo().run()],
     ["↷", "Redo", false, () => c().redo().run()],
   ];
-  const button = "min-w-10 border border-line px-2 py-2 font-semibold";
+  const button = "min-h-11 min-w-11 rounded border border-line px-2 py-2 font-semibold";
 
   return (
-    <div className="border border-line bg-white">
-      <div className="sticky top-0 z-10 flex flex-wrap gap-1 border-b border-line bg-paper p-1">
+    <div className="rounded border border-line bg-white">
+      <div className="sticky top-[61px] z-10 flex flex-wrap gap-1 border-b border-line bg-paper p-1">
         {tools.map(([label, name, active, run]) => (
           <button key={name} type="button" aria-label={name} aria-pressed={active} onClick={run} className={`${button} ${active ? "bg-navy text-white" : ""}`}>{label}</button>
         ))}

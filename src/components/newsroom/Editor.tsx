@@ -49,7 +49,18 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
   const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(false);
-  const set = (key: keyof typeof v, value: string | boolean) => setV((old) => ({ ...old, [key]: value }));
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  // content_text follows the editor, so it does not count as an edit on its own.
+  const set = (key: keyof typeof v, value: string | boolean) => {
+    if (key !== "content_text") setDirty(true);
+    setV((old) => ({ ...old, [key]: value }));
+  };
   const [history, setHistory] = useState<{ revision: number; headline: string; status_snapshot: string; created_at: string }[]>([]);
   useEffect(() => {
     if (!article) return;
@@ -106,13 +117,13 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
   const published = article?.status === "published";
   return (
     <form onSubmit={(e) => e.preventDefault()} className="grid gap-3">
-      <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy || uploading} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
+      <div className="sticky top-0 z-20 -mx-4 flex gap-2 whitespace-nowrap border-b border-line bg-paper px-4 py-2">
+        <button type="button" disabled={busy || uploading} aria-label="Back" className="btn !px-3" onClick={() => (!dirty || confirm("Leave without saving your changes?")) && onClose()}>←</button>
+        <button type="button" className="btn ml-auto !px-3" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
         {published
-          ? <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
-          : <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("draft")}>Save draft</button>}
-        <button type="button" className="btn" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
-        <button type="button" disabled={busy || uploading} className="btn" onClick={onClose}>Back</button>
+          ? <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => confirm("Remove this story from the website?") && save("unpublished")}>Unpublish</button>
+          : <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => save("draft")}>Save draft</button>}
+        <button type="button" disabled={busy || uploading} className="btn-primary !border-accent !bg-accent !px-3" onClick={() => save("published")}>{busy ? "Saving…" : published ? "Update" : "Publish"}</button>
       </div>
       {error && <p role="alert" className="text-accent">{error}</p>}
       <input aria-label="Title" placeholder="Title / शीर्षक" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)}
@@ -126,7 +137,7 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       )}
       <div className={preview ? "hidden" : ""}>
         <RichEditor initial={body} userId={userId} onUploading={setUploading}
-          onChange={(json, text) => { setBody(json); set("content_text", text); }} />
+          onChange={(json, text) => { setBody(json); setDirty(true); set("content_text", text); }} />
       </div>
       <h2 className="mt-4 border-b border-line pb-1 text-lg">Post settings</h2>
       <label className="grid gap-1 text-sm">Language
@@ -137,7 +148,7 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       </label>
       <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">{article ? "Replace main photo (optional)" : "Main photo (optional)"}
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setDirty(true); }} />
       </label>
       {([["category_id", "Category", categories], ["location_id", "Location", places]] as const).map(([key, label, options]) => (
         <label key={key} className="grid gap-1 text-sm">{label}

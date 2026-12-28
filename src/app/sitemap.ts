@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const articles = (await getArticles(lang, { limit: 1000 })) ?? [];
     return [
       { url: `${site}/${lang}` },
+      ...["latest", "sections", "states"].map((p) => ({ url: `${site}/${lang}/${p}` })),
       ...categories.map((c) => ({ url: `${site}/${lang}/category/${c.slug}` })),
       ...Object.keys(pages).map((p) => ({ url: `${site}/${lang}/${p}` })),
       ...articles.map((a) => ({ url: `${site}/${lang}/article/${encodeURIComponent(a.slug)}`, lastModified: a.updated_at })),

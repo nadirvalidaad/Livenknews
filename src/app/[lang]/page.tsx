@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { SectionTitle, Stories } from "@/components/Stories";
+import { MyStateBanner } from "@/components/MyState";
+import { Meta, SectionTitle, Stories, Thumb } from "@/components/Stories";
 import { getArticles, getCategories, getStates } from "@/lib/data";
-import { featured, photoUrl } from "@/lib/media";
 import { text, toLang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -13,47 +13,75 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const lang = toLang((await params).lang);
   const t = text[lang];
   const [articles, states, categories] = await Promise.all([getArticles(lang, { limit: 60 }), getStates(), getCategories()]);
+  const breaking = articles?.filter((a) => a.is_breaking).slice(0, 5) ?? [];
+  const [lead, ...rest] = articles ?? [];
+  const top = rest.slice(0, 2);
+  const latest = rest.slice(2, 10);
   const sections = categories.filter((c) => !c.parent_id).map((c) => {
     const ids = new Set([c.id, ...categories.filter((s) => s.parent_id === c.id).map((s) => s.id)]);
     return { c, items: (articles ?? []).filter((a) => ids.has(a.category_id)).slice(0, 4) };
   }).filter((s) => s.items.length);
-  const breaking = articles?.find((a) => a.is_breaking);
-  const [lead, ...rest] = articles ?? [];
-  const leadPhoto = featured(lead?.article_media);
   return (
     <>
       <h1 className="sr-only">LIVE NK NEWS</h1>
-      {breaking && (
-        <Link href={`/${lang}/article/${breaking.slug}`} className="-mx-4 -mt-6 mb-5 flex items-center gap-3 bg-accent px-4 py-3 text-white">
-          <strong className="shrink-0 border-r border-white/40 pr-3 uppercase">{t.breaking}</strong><span className="font-semibold">{breaking.headline}</span>
-        </Link>
+      {breaking.length > 0 && (
+        <div className="-mx-4 -mt-5 mb-4 flex bg-navy text-white">
+          <strong className="z-10 flex shrink-0 items-center gap-1.5 bg-accent px-3 py-2.5 text-sm uppercase">
+            <span aria-hidden className="live-dot h-2 w-2 rounded-full bg-white" />{t.breaking}
+          </strong>
+          <div className="ticker-wrap min-w-0 flex-1 overflow-hidden">
+            {/* The list is repeated once so the scroll loops without a gap. */}
+            <div className="ticker flex w-max whitespace-nowrap py-2.5 text-sm font-semibold" style={{ "--ticker-time": `${breaking.length * 14}s` } as React.CSSProperties}>
+              {[0, 1].map((copy) => (
+                <div key={copy} aria-hidden={copy === 1} className="flex min-w-[100vw]">
+                  {breaking.map((a) => <Link key={a.id} tabIndex={copy ? -1 : undefined} href={`/${lang}/article/${a.slug}`} className="px-5">{a.headline}</Link>)}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
+      <MyStateBanner lang={lang} states={states} />
       <div className="grid gap-10 lg:grid-cols-3">
-        <section className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           {lead && (
-            <Link href={`/${lang}/article/${lead.slug}`} className="mb-8 block">
-              {leadPhoto && <img src={photoUrl(leadPhoto.object_path)} alt={leadPhoto.alt_text ?? ""} className="mb-3 aspect-video w-full object-cover" />}
-              <p className="text-sm font-semibold text-accent">{t.lead}</p>
-              <h2 className="mt-1 text-3xl md:text-5xl">{lead.headline}</h2>
-              {lead.summary && <p className="mt-3 text-lg text-muted">{lead.summary}</p>}
+            <Link href={`/${lang}/article/${lead.slug}`} className="group -mx-4 mb-4 block sm:mx-0">
+              <Thumb a={lead} eager className="aspect-video w-full sm:rounded" />
+              <div className="px-4 pt-3 sm:px-0">
+                <h2 className="text-[1.65rem] leading-tight group-hover:text-accent md:text-4xl">{lead.headline}</h2>
+                {lead.summary && <p className="mt-2 line-clamp-3 text-muted md:text-lg">{lead.summary}</p>}
+                <Meta a={lead} lang={lang} categories={categories} />
+              </div>
             </Link>
           )}
-          <SectionTitle>{t.latest}</SectionTitle>
-          <Stories items={articles && (lead ? rest.slice(0, 8) : [])} lang={lang} />
-          {sections.map(({ c, items }) => (
-            <div key={c.id} className="mt-8">
-              <SectionTitle>{lang === "hi" ? c.name_hi : c.name_en}</SectionTitle>
-              <Stories items={items} lang={lang} />
-              <Link href={`/${lang}/category/${c.slug}`} className="block text-right font-semibold text-accent">{t.more} ▸</Link>
+          {top.length > 0 && (
+            <div className="mb-8 grid grid-cols-2 gap-3 border-t border-line pt-4">
+              {top.map((a) => (
+                <Link key={a.id} href={`/${lang}/article/${a.slug}`} className="group">
+                  <Thumb a={a} className="aspect-video w-full rounded" />
+                  <h3 className="mt-2 line-clamp-3 text-[0.95rem] leading-snug group-hover:text-accent sm:text-xl">{a.headline}</h3>
+                  <Meta a={a} lang={lang} />
+                </Link>
+              ))}
             </div>
+          )}
+          <section>
+            <SectionTitle href={`/${lang}/latest`} more={t.more}>{t.latest}</SectionTitle>
+            {articles && articles.length > 0 && !latest.length ? null : <Stories items={articles && latest} lang={lang} categories={categories} />}
+          </section>
+          {sections.map(({ c, items }) => (
+            <section key={c.id} className="mt-8">
+              <SectionTitle href={`/${lang}/category/${c.slug}`} more={t.more}>{lang === "hi" ? c.name_hi : c.name_en}</SectionTitle>
+              <Stories items={items} lang={lang} />
+            </section>
           ))}
-        </section>
-        <aside id="states">
-          <SectionTitle>{t.states}</SectionTitle>
-          <ul className="grid grid-cols-2 gap-x-4 text-sm">
+        </div>
+        <aside>
+          <SectionTitle href={`/${lang}/states`} more={t.more}>{t.statesShort}</SectionTitle>
+          <ul className="flex flex-wrap gap-2 pt-3">
             {states.map((s) => (
               <li key={s.id}>
-                <Link className="block py-1 hover:text-accent" href={`/${lang}/location/${lang === "hi" ? s.slug_hi : s.slug_en}`}>{lang === "hi" ? s.name_hi : s.name_en}</Link>
+                <Link className="block rounded-full border border-line bg-white px-3 py-1.5 text-sm hover:border-accent" href={`/${lang}/location/${lang === "hi" ? s.slug_hi : s.slug_en}`}>{lang === "hi" ? s.name_hi : s.name_en}</Link>
               </li>
             ))}
           </ul>

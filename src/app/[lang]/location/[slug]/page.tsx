@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Stories } from "@/components/Stories";
+import { PageTitle, Stories } from "@/components/Stories";
 import { getArticles, getPlace } from "@/lib/data";
 import { toLang } from "@/lib/i18n";
 
@@ -23,9 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LocationPage({ params }: Props) {
   const { lang, place, name } = await load(params);
   return (
-    <>
-      <h1 className="mb-4 text-3xl">{name}</h1>
+    <div className="mx-auto max-w-3xl">
+      <PageTitle>{name}</PageTitle>
       <Stories items={await getArticles(lang, { locationId: place.id })} lang={lang} />
-    </>
+    </div>
   );
 }

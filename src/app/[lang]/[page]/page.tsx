@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
+import { PageTitle } from "@/components/Stories";
 import { toLang } from "@/lib/i18n";
 import { pages } from "@/lib/pages";
 
@@ -22,8 +23,8 @@ export default async function PolicyPage({ params }: Props) {
   const { title, body } = await load(params);
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-4 text-3xl">{title}</h1>
-      <Body text={body} />
+      <PageTitle>{title}</PageTitle>
+      <div className="rounded border border-line bg-white p-4 leading-relaxed sm:p-6"><Body text={body} /></div>
     </div>
   );
 }

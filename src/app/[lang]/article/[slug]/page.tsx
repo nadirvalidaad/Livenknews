@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
+import { SaveButton } from "@/components/Saved";
+import { Progress, TextSize } from "@/components/Reading";
 import { SectionTitle, Stories } from "@/components/Stories";
 import { getArticle, getArticles, getAuthor, getCategories, getTranslation } from "@/lib/data";
 import { featured, photoUrl } from "@/lib/media";
@@ -34,6 +36,9 @@ export default async function ArticlePage({ params }: Props) {
   const a = await getArticle(lang, decodeURIComponent(p.slug));
   if (!a) notFound();
   const [author, found, categories] = await Promise.all([getAuthor(a.author_id), getArticles(lang, { categoryIds: [a.category_id], limit: 6 }), getCategories()]);
+  const other = await getTranslation(a.story_id, lang);
+  const otherLang = lang === "hi" ? "en" : "hi";
+  const words = (a.content_text ?? "").split(/\s+/).filter(Boolean).length;
   const related = found?.filter((r) => r.id !== a.id) ?? [];
   const category = categories.find((c) => c.id === a.category_id);
   const photo = featured(a.article_media);
@@ -45,26 +50,33 @@ export default async function ArticlePage({ params }: Props) {
     publisher: { "@type": "Organization", name: "LIVE NK NEWS" },
   };
   return (
-    <article className="mx-auto max-w-2xl">
+    <article id="story" className="mx-auto max-w-2xl">
+      <Progress />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav className="mb-3 text-sm text-muted">
+      <nav className="mb-3 flex items-center gap-1 text-sm text-muted">
         <Link href={`/${lang}`}>{t.home}</Link>
-        {category && <> › <Link href={`/${lang}/category/${category.slug}`} className="text-accent">{lang === "hi" ? category.name_hi : category.name_en}</Link></>}
+        {category && <><span aria-hidden>›</span><Link href={`/${lang}/category/${category.slug}`} className="font-bold text-accent">{lang === "hi" ? category.name_hi : category.name_en}</Link></>}
       </nav>
-      <h1 className="text-3xl md:text-4xl">{a.headline}</h1>
-      {a.summary && <p className="mt-3 text-lg text-muted">{a.summary}</p>}
-      <div className="my-4 flex items-center gap-3 border-y border-line py-3 text-sm text-muted">
+      <h1 className="text-[1.75rem] leading-tight md:text-4xl">{a.headline}</h1>
+      {a.summary && <p className="mt-3 border-l-4 border-accent pl-3 text-lg text-muted">{a.summary}</p>}
+      <div className="mt-4 flex items-center gap-3 border-y border-line py-3 text-sm text-muted">
         {author && (author.avatar
           ? <img src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/reporter-avatars/${author.avatar}`} alt="" className="h-11 w-11 rounded-full object-cover" />
           : <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy text-lg text-white">{author.name.charAt(0)}</span>)}
         <div>
-          {author && <p className="font-semibold text-ink">{author.name}{author.designation && <span className="font-normal text-muted"> · {author.designation}</span>}</p>}
+          {author && <p className="font-semibold text-ink"><Link href={`/${lang}/author/${a.author_id}`}>{author.name}</Link>{author.designation && <span className="font-normal text-muted"> · {author.designation}</span>}</p>}
           <p>{t.published}: {formatDate(a.published_at, lang)}</p>
-          <p>{t.updated}: {formatDate(a.updated_at, lang)}</p>
+          {a.updated_at.slice(0, 16) !== a.published_at.slice(0, 16) && <p>{t.updated}: {formatDate(a.updated_at, lang)}</p>}
+          {words > 0 && <p>{Math.max(1, Math.round(words / 200))} {t.read}</p>}
         </div>
       </div>
-      <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${lang}/article/${encodeURIComponent(a.slug)}`} label={t.share} copied={t.copied} />
-      {photo && <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="mb-6 w-full" />}
+      <div className="my-4 flex flex-wrap items-center gap-2">
+        <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/${lang}/article/${encodeURIComponent(a.slug)}`} label={t.share} copied={t.copied} />
+        <SaveButton slug={a.slug} title={a.headline} lang={lang} />
+        <TextSize lang={lang} />
+      </div>
+      {other && <Link href={`/${otherLang}/article/${other}`} lang={otherLang} className="mb-4 inline-block font-semibold text-accent underline">{t.otherEdition}</Link>}
+      {photo && <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="-mx-4 mb-6 w-[calc(100%+2rem)] max-w-none sm:mx-0 sm:w-full sm:rounded" />}
       {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} /> : <Body text={a.content_text ?? ""} />}
       {related.length > 0 && (
         <div className="mt-10">
