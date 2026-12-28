@@ -9,10 +9,7 @@ declare global {
   interface Window { nkPrompt?: Prompt | null }
 }
 
-/** The browser can offer installation before React is ready, so it is caught by this early script. */
-export const catchPrompt = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.nkPrompt=e;dispatchEvent(new Event("nkprompt"))})`;
-
-export function Install({ lang }: { lang: Lang }) {
+export function Install({ lang, title }: { lang: Lang; title?: string }) {
   const t = text[lang];
   const [show, setShow] = useState(false);
   const [ios, setIos] = useState(false);
@@ -45,7 +42,7 @@ export function Install({ lang }: { lang: Lang }) {
       <div id="install" popover="auto" className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-2xl border-t-4 border-accent bg-white p-5 text-ink shadow-2xl backdrop:bg-navy/60 sm:inset-0 sm:m-auto sm:h-fit sm:max-w-md sm:rounded-2xl">
         <div className="mb-3 flex items-center gap-3">
           <Mark className="h-9" />
-          <p className="flex-1 text-base font-bold">{t.installTitle}</p>
+          <p className="flex-1 text-base font-bold">{title ?? t.installTitle}</p>
           <button type="button" popoverTarget="install" popoverTargetAction="hide" aria-label={t.close} className="p-2"><Icon name="close" /></button>
         </div>
         <ol className="list-decimal space-y-2 pl-5 text-sm">

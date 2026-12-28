@@ -1,6 +1,7 @@
 "use client";
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import { Install } from "@/components/Install";
 import { Logo } from "@/components/Logo";
 import { Desk } from "@/components/newsroom/Desk";
 import { supabase } from "@/lib/browser";
@@ -39,6 +40,7 @@ export default function Newsroom() {
     return (
       <main className="mx-auto max-w-sm px-4 py-16">
         <div className="mb-8 flex justify-center"><Logo tagline="Newsroom" /></div>
+        <div className="mb-4 flex justify-center"><Install lang="hi" title="NK Desk ऐप लगाएँ" /></div>
         <h1 className="mb-6 text-2xl">Set your password</h1>
         <form action={savePassword} className="grid gap-3">
           <input name="password" type="password" required minLength={8} autoComplete="new-password" aria-label="New password" className="field" />
@@ -51,6 +53,7 @@ export default function Newsroom() {
   return (
     <main className="mx-auto max-w-sm px-4 py-12">
       <div className="mb-8 flex justify-center"><Logo tagline="Newsroom" /></div>
+        <div className="mb-4 flex justify-center"><Install lang="hi" title="NK Desk ऐप लगाएँ" /></div>
       <form action={signIn} className="grid gap-4 rounded border border-line border-t-4 border-t-accent bg-white p-5 shadow-sm">
         <h1 className="text-2xl">Newsroom sign in</h1>
         <label className="grid gap-1 text-sm">Email<input name="email" type="email" required autoComplete="username" className="field" /></label>

@@ -26,13 +26,14 @@ export type Place = { id: string; location_type: string; name_en: string; name_h
 
 const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
-type Filter = { categoryIds?: string[]; locationIds?: string[]; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number };
+type Filter = { categoryIds?: string[]; locationIds?: string[]; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number; offset?: number };
 
 /** Returns null when the database cannot be reached, so pages never show an outage as "no news". */
 export async function getArticles(lang: Lang, f: Filter = {}): Promise<Article[] | null> {
   try {
     let q = db().from("articles").select(fields).eq("language_code", lang).eq("status", "published").is("deleted_at", null)
-      .order("published_at", { ascending: f.oldestFirst ?? false }).limit(f.limit ?? 30);
+      .order("published_at", { ascending: f.oldestFirst ?? false }).order("id")
+      .range(f.offset ?? 0, (f.offset ?? 0) + (f.limit ?? 30) - 1);
     if (f.categoryIds) q = q.in("category_id", f.categoryIds);
     if (f.locationIds) q = q.in("location_id", f.locationIds);
     if (f.authorId) q = q.eq("author_id", f.authorId);
@@ -145,3 +146,11 @@ export const getAds = cache(async (): Promise<{ settings: AdSettings; ads: Ad[] 
     return { settings: defaultSettings, ads: [] };
   }
 });
+
+/** District id to its state id, only for the places asked about. */
+export async function getParents(ids: string[]) {
+  if (!ids.length) return new Map<string, string>();
+  const { data, error } = await db().from("locations").select("id,parent_id").in("id", ids);
+  if (error) console.error(error);
+  return new Map((data ?? []).flatMap((l) => (l.parent_id ? [[l.id as string, l.parent_id as string] as const] : [])));
+}

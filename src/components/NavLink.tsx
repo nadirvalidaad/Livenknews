@@ -10,6 +10,6 @@ export function NavLink({ href, className = "", active = "", children }: { href:
 /** Switches edition while staying on lists; a translated story has its own link on the article page. */
 export function EditionLink({ to, className, children }: { to: "hi" | "en"; className?: string; children: React.ReactNode }) {
   const path = usePathname();
-  const keep = /^\/(hi|en)(\/(latest|sections|states|saved|search|about|contact|privacy|terms|editorial-policy|corrections|grievance|advertising)|\/category\/[^/]+)?$/.test(path);
+  const keep = /^\/(hi|en)(\/(latest|reels|sections|states|saved|search|about|contact|privacy|terms|editorial-policy|corrections|grievance|advertising)|\/category\/[^/]+)?$/.test(path);
   return <Link href={keep ? path.replace(/^\/(hi|en)/, `/${to}`) : `/${to}`} lang={to} className={className}>{children}</Link>;
 }

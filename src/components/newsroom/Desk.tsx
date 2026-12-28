@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { Install } from "@/components/Install";
 import { Mark } from "@/components/Logo";
 import { IdCard } from "./IdCard";
 import { Team } from "./Team";
@@ -55,9 +56,10 @@ export function Desk({ userId }: { userId: string }) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
-      <header className="mb-5 flex items-center justify-between gap-2 border-b-2 border-navy pb-3">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-navy pb-3">
         <h1 className="flex items-center gap-2 text-xl"><Mark className="h-8" />Newsroom</h1>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <Install lang="hi" title="NK Desk ऐप लगाएँ" />
           <a href="/hi" target="_blank" rel="noopener" className="btn whitespace-nowrap !px-3 text-sm">View site</a>
           <button type="button" onClick={() => confirm("Sign out?") && supabase().auth.signOut()} className="btn whitespace-nowrap !px-3 text-sm">Sign out</button>
         </div>

@@ -27,7 +27,7 @@ export function Menu({ lang, categories }: { lang: Lang; categories: Category[] 
         <button type="button" onClick={close} aria-label={t.close} className="p-2 text-white"><Icon name="close" className="h-6 w-6" /></button>
       </div>
       <nav onClick={(e) => (e.target as HTMLElement).closest("a") && close()} className="divide-y divide-line">
-        {([["", t.home], ["/latest", t.latest], ["/states", t.statesShort], ["/saved", t.saved], ["/search", t.search]] as const).map(([path, label]) => (
+        {([["", t.home], ["/latest", t.latest], ["/reels", "Reels"], ["/states", t.statesShort], ["/saved", t.saved], ["/search", t.search]] as const).map(([path, label]) => (
           <Link key={path} href={`/${lang}${path}`} className={row}>{label}<Icon name="chevron" className="h-4 w-4 text-muted" /></Link>
         ))}
         <p className="bg-paper px-5 py-2 text-xs font-bold uppercase tracking-wider text-accent">{t.sections}</p>

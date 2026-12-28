@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
+import { LoadMore } from "@/components/LoadMore";
 import { MyStateBanner } from "@/components/MyState";
 import { Meta, SectionTitle, Stories, Thumb } from "@/components/Stories";
-import { getArticles, getCategories, getStates } from "@/lib/data";
+import { getArticles, getCategories, getParents, getStates } from "@/lib/data";
 import { text, toLang } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
@@ -13,15 +14,24 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const lang = toLang((await params).lang);
   const t = text[lang];
-  const [articles, states, categories] = await Promise.all([getArticles(lang, { limit: 60 }), getStates(), getCategories()]);
+  const [articles, states, categories] = await Promise.all([getArticles(lang, { limit: 100 }), getStates(), getCategories()]);
   const breaking = articles?.filter((a) => a.is_breaking).slice(0, 5) ?? [];
   const [lead, ...rest] = articles ?? [];
   const top = rest.slice(0, 2);
-  const latest = rest.slice(2, 10);
+  const latest = rest.slice(2, 14);
   const sections = categories.filter((c) => !c.parent_id).map((c) => {
     const ids = new Set([c.id, ...categories.filter((s) => s.parent_id === c.id).map((s) => s.id)]);
     return { c, items: rest.filter((a) => ids.has(a.category_id)).slice(0, 4) };
   }).filter((s) => s.items.length);
+  // Only places with stories appear, the one with the newest story first.
+  const known = new Set(states.map((s) => s.id));
+  const parents = await getParents([...new Set(rest.map((a) => a.location_id).filter((id) => id && !known.has(id)))]);
+  const byState = new Map<string, typeof rest>();
+  for (const a of rest) {
+    const id = parents.get(a.location_id) ?? a.location_id;
+    if (known.has(id)) byState.set(id, [...(byState.get(id) ?? []), a]);
+  }
+  const used = 3 + latest.length;
   return (
     <>
       <h1 className="sr-only">LIVE NK NEWS</h1>
@@ -43,8 +53,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </div>
       )}
       <MyStateBanner lang={lang} states={states} />
-      <div className="grid gap-10 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
+      <div className="mx-auto max-w-3xl">
           <AdSlot slot="home_top" lang={lang} />
           {lead && (
             <Link href={`/${lang}/article/${lead.slug}`} className="group -mx-4 mb-4 block sm:mx-0">
@@ -81,29 +90,21 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               <Stories items={items} lang={lang} />
             </section>
           ))}
-          <section className="mt-8">
-            <SectionTitle href={`/${lang}/sections`} more={t.more}>{t.sections}</SectionTitle>
-            <ul className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
-              {categories.filter((c) => !c.parent_id).map((c) => (
-                <li key={c.id}>
-                  <Link href={`/${lang}/category/${c.slug}`} className="flex h-full items-center justify-between rounded border border-l-4 border-line border-l-accent bg-white px-3 py-3 font-semibold hover:text-accent">
-                    {lang === "hi" ? c.name_hi : c.name_en}<span aria-hidden className="text-muted">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-        <aside>
-          <SectionTitle href={`/${lang}/states`} more={t.more}>{t.statesShort}</SectionTitle>
-          <ul className="flex flex-wrap gap-2 pt-3">
-            {states.map((s) => (
-              <li key={s.id}>
-                <Link className="block rounded-full border border-line bg-white px-3 py-1.5 text-sm hover:border-accent" href={`/${lang}/location/${lang === "hi" ? s.slug_hi : s.slug_en}`}>{lang === "hi" ? s.name_hi : s.name_en}</Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
+          {[...byState].map(([id, items]) => {
+            const s = states.find((x) => x.id === id)!;
+            return (
+              <section key={id} className="mt-8">
+                <SectionTitle href={`/${lang}/location/${lang === "hi" ? s.slug_hi : s.slug_en}`} more={t.more}>{lang === "hi" ? s.name_hi : s.name_en}</SectionTitle>
+                <Stories items={items.slice(0, 4)} lang={lang} />
+              </section>
+            );
+          })}
+          {(articles?.length ?? 0) > used && (
+            <section className="mt-8">
+              <SectionTitle>{lang === "hi" ? "और खबरें" : "More stories"}</SectionTitle>
+              <LoadMore key={lang} lang={lang} start={used} categories={categories} />
+            </section>
+          )}
       </div>
     </>
   );

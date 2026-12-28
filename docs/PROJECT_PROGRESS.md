@@ -54,3 +54,8 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Tested with a mock ad only; not with real Adsterra code or a real admin login.
 - Local ads: banner/poster upload with link or phone number and start/end dates (migration 032 adds `advertisements.image_path`; not logo-stamped).
 - Popunder / social bar slot (owner asked for it): runs in the page, so it could read site storage. Never loaded where a newsroom session exists; this reduces but does not remove the risk. Off until the admin adds a code and confirms. Use a separate browser for the newsroom when it is on.
+
+## 2026-12-29 — Home feed, Reels, reporter app
+- Home: more stories, "show more" (`/feed`), state and category blocks only where stories exist.
+- `/[lang]/reels`: swipe-through text+photo stories; replaces "Latest" in the bottom bar.
+- Separate installable "NK Desk" app for `/newsroom` (`public/newsroom.webmanifest`). Phones that already installed the public app may need the browser's "Add to Home screen". Not tested on a real phone.

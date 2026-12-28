@@ -10,7 +10,8 @@ import { AdSlot } from "@/components/AdSlot";
 import { PageScripts } from "@/components/PageScripts";
 import { getAds } from "@/lib/data";
 import { pickAds } from "@/lib/ads";
-import { catchPrompt, Install } from "@/components/Install";
+import { Install } from "@/components/Install";
+import { catchPrompt } from "@/lib/install";
 import { Icon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { EditionLink, NavLink } from "@/components/NavLink";
@@ -22,6 +23,7 @@ import { formatToday, text, toLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  manifest: "/manifest.webmanifest",
   title: { default: "LIVE NK NEWS", template: "%s | LIVE NK NEWS" },
   openGraph: { siteName: "LIVE NK NEWS", images: ["/og.png"] },
   robots: { index: false, follow: false }, // switch on at launch
@@ -86,7 +88,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         </footer>
         <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] text-[0.68rem] font-semibold text-navy md:hidden">
           <NavLink href={`/${lang}`} className={tab} active={here}><Icon name="home" />{t.home}</NavLink>
-          <NavLink href={`/${lang}/latest`} className={tab} active={here}><Icon name="clock" />{t.latestShort}</NavLink>
+          <NavLink href={`/${lang}/reels`} className={tab} active={here}><Icon name="reels" />{lang === "hi" ? "रील्स" : "Reels"}</NavLink>
           <NavLink href={`/${lang}/states`} className={tab} active={here}><Icon name="pin" />{t.statesShort}</NavLink>
           <NavLink href={`/${lang}/saved`} className={tab} active={here}><Icon name="bookmark" />{t.savedShort}</NavLink>
           <MenuButton label={t.menu} showLabel className={tab} />

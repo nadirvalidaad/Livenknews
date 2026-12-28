@@ -16,6 +16,8 @@ export function AdFrame({ code, device = "all", label }: { code: string; device?
   useEffect(() => {
     // Decided on the reader's screen, so a hidden ad is never loaded or counted.
     const wide = matchMedia("(min-width: 768px)").matches;
+    // Reels cover the page, so an ad underneath would be counted without being seen.
+    if (location.pathname.endsWith("/reels")) return;
     setShow(device === "all" || (device === "desktop") === wide);
     const listen = (e: MessageEvent) => {
       const h = Number(e.data?.adHeight);
