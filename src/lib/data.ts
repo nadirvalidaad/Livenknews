@@ -132,13 +132,13 @@ export const getAds = cache(async (): Promise<{ settings: AdSettings; ads: Ad[] 
   try {
     const [s, p] = await Promise.all([
       db().from("site_settings").select("setting_value").eq("setting_key", "ads").maybeSingle(),
-      db().from("ad_placements").select("id,placement_code,device_target,language_code,category_id,advertisements!inner(ad_code)")
+      db().from("ad_placements").select("id,placement_code,device_target,language_code,category_id,advertisements!inner(name,ad_code,image_path,destination_url)")
         .eq("is_enabled", true).order("priority", { ascending: false }).order("created_at").limit(100),
     ]);
     if (s.error || p.error) throw s.error ?? p.error;
     const settings = { ...defaultSettings, ...(s.data?.setting_value as Partial<AdSettings> | undefined) };
-    const rows = (p.data ?? []) as unknown as { id: string; placement_code: string; device_target: Ad["device"]; language_code: string | null; category_id: string | null; advertisements: { ad_code: string | null } }[];
-    const ads = rows.flatMap((r) => r.advertisements?.ad_code ? [{ id: r.id, slot: r.placement_code, code: r.advertisements.ad_code, device: r.device_target, language: r.language_code, categoryId: r.category_id }] : []);
+    const rows = (p.data ?? []) as unknown as { id: string; placement_code: string; device_target: Ad["device"]; language_code: string | null; category_id: string | null; advertisements: { name: string; ad_code: string | null; image_path: string | null; destination_url: string | null } }[];
+    const ads = rows.flatMap((r) => r.advertisements?.ad_code || r.advertisements?.image_path ? [{ id: r.id, slot: r.placement_code, code: r.advertisements.ad_code ?? "", name: r.advertisements.name, image: r.advertisements.image_path, link: r.advertisements.destination_url, device: r.device_target, language: r.language_code, categoryId: r.category_id }] : []);
     return { settings, ads: settings.enabled ? ads : [] };
   } catch (e) {
     console.error("ads", e);

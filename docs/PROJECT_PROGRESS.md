@@ -52,3 +52,5 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Ad code runs in a sandboxed iframe without `allow-same-origin`. Popunder / social-bar formats do not work this way, by design.
 - Privacy policy text updated for ads. No migration needed.
 - Tested with a mock ad only; not with real Adsterra code or a real admin login.
+- Local ads: banner/poster upload with link or phone number and start/end dates (migration 032 adds `advertisements.image_path`; not logo-stamped).
+- Popunder / social bar slot (owner asked for it): runs in the page, so it could read site storage. Never loaded where a newsroom session exists; this reduces but does not remove the risk. Off until the admin adds a code and confirms. Use a separate browser for the newsroom when it is on.

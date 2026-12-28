@@ -1,7 +1,7 @@
 import { supabase } from "./browser";
 
 /** Shrinks to max 1280px JPEG (chat apps skip large previews) and stamps the logo. Redrawing also removes camera metadata such as GPS location. */
-async function compress(file: File) {
+async function compress(file: File, stamp: boolean) {
   const image = await createImageBitmap(file);
   const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
@@ -14,7 +14,7 @@ async function compress(file: File) {
   const logo = new Image();
   logo.src = "/logo.webp";
   // A missing logo must never block a reporter's upload.
-  if (await logo.decode().then(() => true, () => false)) {
+  if (stamp && await logo.decode().then(() => true, () => false)) {
     const width = Math.round(canvas.width * 0.22);
     const gap = Math.round(canvas.width * 0.02);
     context.drawImage(logo, canvas.width - width - gap, gap, width, (width * logo.height) / logo.width);
@@ -23,8 +23,8 @@ async function compress(file: File) {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read this photo."))), "image/jpeg", 0.8));
 }
 
-export async function uploadPhoto(userId: string, file: File) {
-  const blob = await compress(file);
+export async function uploadPhoto(userId: string, file: File, stamp = true) {
+  const blob = await compress(file, stamp);
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
   const { error } = await supabase().storage.from("article-media-public").upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw error;

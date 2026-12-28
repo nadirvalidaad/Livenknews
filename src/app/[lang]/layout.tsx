@@ -7,6 +7,9 @@ import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
+import { PageScripts } from "@/components/PageScripts";
+import { getAds } from "@/lib/data";
+import { pickAds } from "@/lib/ads";
 import { catchPrompt, Install } from "@/components/Install";
 import { Icon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
@@ -29,6 +32,7 @@ export default async function Layout({ children, params }: { children: React.Rea
   const lang = toLang((await params).lang);
   const t = text[lang];
   const categories = await getCategories();
+  const pageScripts = pickAds((await getAds()).ads, "page_script", lang).map((a) => a.code);
   const top = categories.filter((c) => !c.parent_id);
   const other = lang === "hi" ? "en" : "hi";
   const section = "shrink-0 border-b-[3px] border-transparent px-3 py-2.5";
@@ -62,6 +66,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             {top.map((c) => <NavLink key={c.id} href={`/${lang}/category/${c.slug}`} className={section} active="!border-accent text-accent">{lang === "hi" ? c.name_hi : c.name_en}</NavLink>)}
           </nav>
         </header>
+        <PageScripts codes={pageScripts} />
         <Menu lang={lang} categories={categories} />
         <main id="main" className="mx-auto min-h-[60vh] max-w-6xl px-4 py-5">
           <AdSlot slot="header" lang={lang} />

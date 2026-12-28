@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
-import { AdFrame } from "@/components/AdFrame";
+import { AdView } from "@/components/AdView";
 import { AdSlot } from "@/components/AdSlot";
 import { pickAds } from "@/lib/ads";
 import { getAds } from "@/lib/data";
@@ -52,8 +52,7 @@ export default async function ArticlePage({ params }: Props) {
   const inline = pickAds(ads, "article_inline", lang, a.category_id);
   // One pasted code can fill several positions; several codes take turns.
   const inlineAds = inline.length ? Array.from({ length: settings.inline_count }, (_, i) => {
-    const ad = inline[i % inline.length];
-    return <AdFrame key={i} code={ad.code} device={ad.device} label={lang === "hi" ? "विज्ञापन" : "Advertisement"} />;
+    return <AdView key={i} ad={inline[i % inline.length]} lang={lang} />;
   }) : [];
   const jsonLd = {
     ...(photo && { image: [photoUrl(photo.object_path)] }),
