@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 import { RichEditor } from "./RichEditor";
+import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
 import { setArticlePhoto } from "@/lib/upload";
 
@@ -45,6 +46,7 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
   });
   const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
   const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState(false);
   const set = (key: keyof typeof v, value: string | boolean) => setV((old) => ({ ...old, [key]: value }));
   const [history, setHistory] = useState<{ revision: number; headline: string; status_snapshot: string; created_at: string }[]>([]);
   useEffect(() => {
@@ -102,20 +104,36 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
   const published = article?.status === "published";
   return (
     <form onSubmit={(e) => e.preventDefault()} className="grid gap-3">
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={busy || uploading} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
+        {published
+          ? <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
+          : <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("draft")}>Save draft</button>}
+        <button type="button" className="btn" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
+        <button type="button" disabled={busy || uploading} className="btn" onClick={onClose}>Back</button>
+      </div>
+      {error && <p role="alert" className="text-accent">{error}</p>}
+      <input aria-label="Title" placeholder="Title / शीर्षक" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)}
+        className="w-full border-0 border-b-2 border-line bg-transparent py-2 font-head text-2xl font-bold focus:border-accent focus:outline-none" />
+      {preview && (
+        <article className="border border-line bg-white p-4">
+          <h2 className="text-3xl">{v.headline}</h2>
+          {v.summary && <p className="my-3 text-muted">{v.summary}</p>}
+          <RichBody doc={body} />
+        </article>
+      )}
+      <div className={preview ? "hidden" : ""}>
+        <RichEditor initial={body} userId={userId} onUploading={setUploading}
+          onChange={(json, text) => { setBody(json); set("content_text", text); }} />
+      </div>
+      <h2 className="mt-4 border-b border-line pb-1 text-lg">Post settings</h2>
       <label className="grid gap-1 text-sm">Language
         <select className="field" value={v.language_code} disabled={Boolean(article)} onChange={(e) => set("language_code", e.target.value)}>
           <option value="hi">हिन्दी</option>
           <option value="en">English</option>
         </select>
       </label>
-      <label className="grid gap-1 text-sm">Headline<input className="field" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
-      <div className="grid gap-1 text-sm">Story
-        <div className="text-base">
-          <RichEditor initial={body} userId={userId} onUploading={setUploading}
-            onChange={(json, text) => { setBody(json); set("content_text", text); }} />
-        </div>
-      </div>
       <label className="grid gap-1 text-sm">{article ? "Replace main photo (optional)" : "Main photo (optional)"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       </label>
@@ -130,14 +148,6 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       {isAdmin && ([["is_breaking", "Breaking news"], ["is_featured", "Featured"]] as const).map(([key, label]) => (
         <label key={key} className="flex gap-2 text-sm"><input type="checkbox" checked={v[key]} onChange={(e) => set(key, e.target.checked)} />{label}</label>
       ))}
-      {error && <p role="alert" className="text-accent">{error}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy || uploading} className="btn-primary" onClick={() => save("published")}>{published ? "Update" : "Publish"}</button>
-        {published
-          ? <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("unpublished")}>Unpublish</button>
-          : <button type="button" disabled={busy || uploading} className="btn" onClick={() => save("draft")}>Save draft</button>}
-        <button type="button" disabled={busy || uploading} className="btn" onClick={onClose}>Back</button>
-      </div>
       {history.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">Earlier versions ({history.length})</summary>
