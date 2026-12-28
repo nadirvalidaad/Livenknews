@@ -92,6 +92,7 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       </label>
       <label className="grid gap-1 text-sm">Headline<input className="field" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Subheadline<textarea className="field" rows={2} value={v.summary} onChange={(e) => set("summary", e.target.value)} /></label>
+      <p className="text-xs text-muted">Formatting: blank line = new paragraph, ## subheading, &gt; quote, - list</p>
       <label className="grid gap-1 text-sm">Story<textarea className="field" rows={14} value={v.content_text} onChange={(e) => set("content_text", e.target.value)} /></label>
       <label className="grid gap-1 text-sm">{article ? "Replace photo (optional)" : "Photo (optional)"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />

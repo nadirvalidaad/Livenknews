@@ -49,9 +49,10 @@ export async function getArticle(lang: Lang, slug: string) {
   return data as Article | null;
 }
 
-export async function getAuthorName(id: string) {
-  const { data } = await db().from("profiles").select("display_name,full_name").eq("id", id).maybeSingle();
-  return (data?.display_name ?? data?.full_name ?? null) as string | null;
+export async function getAuthor(id: string) {
+  const { data } = await db().from("profiles").select("display_name,full_name,designation,avatar_path").eq("id", id).maybeSingle();
+  if (!data) return null;
+  return { name: (data.display_name ?? data.full_name) as string, designation: data.designation as string | null, avatar: data.avatar_path as string | null };
 }
 
 export async function getTranslation(storyId: string, lang: Lang) {
