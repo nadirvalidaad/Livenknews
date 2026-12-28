@@ -78,7 +78,17 @@ export default async function ArticlePage({ params }: Props) {
         <TextSize lang={lang} />
       </div>
       {other && <Link href={`/${otherLang}/article/${other}`} lang={otherLang} className="mb-4 inline-block font-semibold text-accent underline">{t.otherEdition}</Link>}
-      {photo && <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="-mx-4 mb-6 w-[calc(100%+2rem)] max-w-none sm:mx-0 sm:w-full sm:rounded" />}
+      {photo && (
+        <figure className="-mx-4 mb-6 sm:mx-0">
+          <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="w-full sm:rounded" />
+          {(photo.caption || photo.credit_line) && (
+            <figcaption className="mt-1.5 px-4 text-sm text-muted sm:px-0">
+              {photo.caption}
+              {photo.credit_line && <span className="text-xs"> {photo.caption ? "· " : ""}{t.photoBy}: {photo.credit_line}</span>}
+            </figcaption>
+          )}
+        </figure>
+      )}
       {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} /> : <Body text={a.content_text ?? ""} />}
       {related.length > 0 && (
         <div className="mt-10">

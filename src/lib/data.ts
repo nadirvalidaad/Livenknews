@@ -22,7 +22,7 @@ export type Article = {
 export type Category = { id: string; parent_id: string | null; slug: string; name_en: string; name_hi: string };
 export type Place = { id: string; location_type: string; name_en: string; name_hi: string; slug_en: string; slug_hi: string };
 
-const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured)";
+const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 type Filter = { categoryIds?: string[]; locationId?: string; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number };
 

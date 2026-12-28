@@ -6,19 +6,21 @@ import { Team } from "./Team";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
 
-const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,article_media(object_path,alt_text,is_featured)";
+const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);
   const [categories, setCategories] = useState<Option[]>([]);
   const [places, setPlaces] = useState<Option[]>([]);
-  // Only Super Admin can read `roles` today, so editorial controls are shown to Super Admin only.
-  const [isAdmin, setIsAdmin] = useState(false);
+  // The database enforces these rules; the flags only decide what is shown.
+  const [role, setRole] = useState("");
   const [editing, setEditing] = useState<Draft | "new" | null>(null);
   const [error, setError] = useState("");
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"mine" | "all" | "team">("mine");
+
+  const isEditor = role === "super_admin" || role === "chief_editor";
 
   const load = useCallback(async () => {
     const db = supabase();
@@ -41,8 +43,7 @@ export function Desk({ userId }: { userId: string }) {
     }
     setCategories(c.data ?? []);
     setPlaces(l.data ?? []);
-    const role = r.data?.roles as unknown as { code: string } | null;
-    setIsAdmin(role?.code === "super_admin");
+    setRole((r.data?.roles as unknown as { code: string } | null)?.code ?? "");
   }, [userId, tab]);
 
   useEffect(() => {
@@ -59,16 +60,16 @@ export function Desk({ userId }: { userId: string }) {
         </div>
       </header>
       {error && <p role="alert" className="mb-4 text-accent">{error}</p>}
-      {isAdmin && !editing && (
-        <nav className="mb-4 grid grid-cols-3 gap-1 rounded border border-line bg-white p-1">
-          {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"]] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
+      {isEditor && !editing && (
+        <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
+          {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"]] as const).filter(([key]) => key !== "team" || role === "super_admin").map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-1 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
       {tab === "team" && !editing ? <Team userId={userId} /> : editing ? (
         <Editor
-          userId={userId} isAdmin={isAdmin} categories={categories} places={places}
+          userId={userId} isAdmin={isEditor} categories={categories} places={places}
           article={editing === "new" ? null : editing}
           onClose={() => { setEditing(null); void load(); }}
         />

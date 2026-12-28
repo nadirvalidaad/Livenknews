@@ -34,3 +34,4 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Article page: progress bar, text size, save, edition switch. Newsroom buttons and header reworked.
 - Checked with phone-size screenshots against local sample data, not against the live site or a real device.
 - PWA: service worker (readers only, newsroom never cached), offline page, header install button. Photo share card drawn in the browser on article pages.
+- Migration 029 (read own role, applied): Chief Editor now sees editorial controls. Photo caption and credit in editor and article page.

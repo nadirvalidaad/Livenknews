@@ -23,12 +23,14 @@ export async function uploadPhoto(userId: string, file: File) {
   return { path, size: blob.size };
 }
 
-export async function setArticlePhoto(articleId: string, userId: string, file: File, alt: string) {
+export type PhotoNote = { caption: string | null; credit_line: string | null };
+
+export async function setArticlePhoto(articleId: string, userId: string, file: File, alt: string, note: PhotoNote) {
   const db = supabase();
   const { path, size } = await uploadPhoto(userId, file);
   const added = await db.from("article_media").insert({
     article_id: articleId, bucket_id: "article-media-public", object_path: path, media_type: "image",
-    mime_type: "image/jpeg", file_size_bytes: size, alt_text: alt, is_featured: true, uploaded_by: userId,
+    mime_type: "image/jpeg", file_size_bytes: size, alt_text: alt, ...note, is_featured: true, uploaded_by: userId,
   }).select("id").single();
   if (added.error) throw added.error;
   const old = await db.from("article_media").update({ is_featured: false }).eq("article_id", articleId).neq("id", added.data.id);

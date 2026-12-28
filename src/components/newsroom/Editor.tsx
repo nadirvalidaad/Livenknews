@@ -5,7 +5,7 @@ import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
 import { setArticlePhoto } from "@/lib/upload";
-import type { Media } from "@/lib/media";
+import { featured, type Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Draft = {
@@ -45,6 +45,8 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
     location_id: article?.location_id ?? "",
     is_breaking: article?.is_breaking ?? false,
     is_featured: article?.is_featured ?? false,
+    caption: featured(article?.article_media)?.caption ?? "",
+    credit: featured(article?.article_media)?.credit_line ?? "",
   });
   const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
   const [uploading, setUploading] = useState(false);
@@ -94,7 +96,13 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
         revision = 1;
       }
       // Photo goes first, so a story is never published without the picture chosen for it.
-      if (photo) await setArticlePhoto(id, userId, photo, content.headline);
+      const note = { caption: v.caption.trim() || null, credit_line: v.credit.trim() || null };
+      const current = featured(article?.article_media);
+      if (photo) await setArticlePhoto(id, userId, photo, note.caption ?? content.headline, note);
+      else if (current && (note.caption !== (current.caption ?? null) || note.credit_line !== (current.credit_line ?? null))) {
+        const changed = await db.from("article_media").update(note).eq("article_id", id).eq("object_path", current.object_path);
+        if (changed.error) throw changed.error;
+      }
       // Matching on revision stops this save from overwriting someone else's newer edit.
       const { data, error } = await db.from("articles")
         .update({ ...content, ...editorial, status, category_id: v.category_id, location_id: v.location_id })
@@ -150,6 +158,12 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       <label className="grid gap-1 text-sm">{article ? "Replace main photo (optional)" : "Main photo (optional)"}
         <input type="file" accept="image/jpeg,image/png,image/webp" className="field" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setDirty(true); }} />
       </label>
+      {(photo || featured(article?.article_media)) && (
+        <>
+          <label className="grid gap-1 text-sm">Photo caption<input className="field" maxLength={200} value={v.caption} onChange={(e) => set("caption", e.target.value)} placeholder="फ़ोटो में क्या है" /></label>
+          <label className="grid gap-1 text-sm">Photo credit<input className="field" maxLength={100} value={v.credit} onChange={(e) => set("credit", e.target.value)} placeholder="फ़ोटो किसने ली / स्रोत" /></label>
+        </>
+      )}
       {([["category_id", "Category", categories], ["location_id", "Location", places]] as const).map(([key, label, options]) => (
         <label key={key} className="grid gap-1 text-sm">{label}
           <select className="field" value={v[key]} disabled={lockedPlace} onChange={(e) => set(key, e.target.value)}>
