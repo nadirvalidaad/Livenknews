@@ -74,3 +74,8 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 ## Reporter writing assistant
 - Editor panel: full story from notes, improve, introduction, grammar, translate, headlines, summary, SEO, photo caption; apply/undo; missing-information notice. ai-assistant redeployed. Not tried with a real provider request.
 - Voice notes use the phone keyboard microphone; no transcription service.
+
+## Super Admin news radar (first version)
+- Newsroom > Radar: India, UP, World, Sports, Trends from public RSS, read on request, nothing stored. /radar checks the Super Admin role on the server.
+- Headline grouping is a word-overlap estimate; it cannot detect syndication. No viral/priority scores. "Draft बनाओ" opens an unsaved draft; publishing is blocked while research notes remain.
+- Not done: live scores (needs a sports data API), alerts, scheduled collection, Hindi/English story linking. Feeds not verified from the live site.

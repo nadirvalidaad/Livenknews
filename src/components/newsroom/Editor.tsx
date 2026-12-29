@@ -29,20 +29,20 @@ const fromText = (text: string): JSONContent => ({
 });
 
 type Props = {
-  userId: string; isAdmin: boolean; isSectionEditor?: boolean; article: Draft | null;
+  userId: string; isAdmin: boolean; isSectionEditor?: boolean; article: Draft | null; seed?: { headline: string; notes: string } | null;
   categories: Option[]; places: Option[]; onClose: () => void;
 };
 
-export function Editor({ userId, isAdmin, isSectionEditor, article, categories, places, onClose }: Props) {
+export function Editor({ userId, isAdmin, isSectionEditor, article, seed, categories, places, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   // Controlled values, so nothing typed is lost when a save fails.
   const [v, setV] = useState({
     language_code: article?.language_code ?? "hi",
-    headline: article?.headline ?? "",
+    headline: article?.headline ?? seed?.headline.slice(0, 200) ?? "",
     summary: article?.summary ?? "",
-    content_text: article?.content_text ?? "",
+    content_text: article?.content_text ?? seed?.notes ?? "",
     category_id: article?.category_id ?? "",
     location_id: article?.location_id ?? "",
     is_breaking: article?.is_breaking ?? false,
@@ -50,7 +50,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, categories, 
     caption: featured(article?.article_media)?.caption ?? "",
     credit: featured(article?.article_media)?.credit_line ?? "",
   });
-  const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
+  const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? seed?.notes ?? ""));
   const [uploading, setUploading] = useState(false);
   // The rich editor reads `body` only when mounted, so replacing the body remounts it.
   const [editorKey, setEditorKey] = useState(0);
@@ -82,6 +82,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, categories, 
     if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
     if ((status === "published" || status === "submitted") && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     if (status === "published") {
+      if (v.content_text.includes("जाँच के नोट्स")) return setError("पहले जाँच के नोट्स हटाएँ, फिर publish करें।");
       // Catches a story written in one language but filed under the other edition.
       const letters = `${v.headline} ${v.content_text}`;
       const hindi = letters.match(/[\u0900-\u097F]/g)?.length ?? 0;
