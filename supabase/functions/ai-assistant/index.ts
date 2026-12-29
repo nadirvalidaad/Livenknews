@@ -1,5 +1,6 @@
 // AI newsroom assistant. Returns suggestions only: it never edits or publishes an article.
-// Keys are read from Edge Function secrets named in ai_providers.secret_reference.
+// A key comes from the function secret named in ai_providers.secret_reference, or from the site's
+// Worker (body.keys), which holds it in Cloudflare. A caller can only ever use a key they send.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -43,6 +44,10 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body) return reply({ error: "Invalid request" }, 400);
 
+  const sent = (body.keys ?? {}) as Record<string, unknown>;
+  const keyFor = (p: { code: string; secret_reference: string | null }) =>
+    (p.secret_reference ? Deno.env.get(p.secret_reference) : undefined) ?? (typeof sent[p.code] === "string" ? sent[p.code] as string : undefined);
+
   // A provider is usable only when it is switched on, has its secret and has a free model.
   const [providers, models] = await Promise.all([
     db.from("ai_providers").select("id,code,base_url,secret_reference,is_primary").eq("is_enabled", true),
@@ -50,7 +55,7 @@ Deno.serve(async (req) => {
   ]);
   if (providers.error || models.error) return reply({ error: "Could not read AI settings" }, 500);
   const ready = providers.data
-    .filter((p) => p.base_url && p.secret_reference && Deno.env.get(p.secret_reference))
+    .filter((p) => p.base_url && keyFor(p))
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary));
   const usable = (task: string) => ready.flatMap((p) => {
     const model = models.data.find((m) => m.provider_id === p.id && (!m.task_types?.length || m.task_types.includes(task)));
@@ -88,6 +93,7 @@ Deno.serve(async (req) => {
   if (job.error) return reply({ error: "Could not start" }, 500);
 
   let attempts = 0;
+  const failures: string[] = [];
   for (const { p, model } of choices) {
     attempts++;
     try {
@@ -96,9 +102,10 @@ Deno.serve(async (req) => {
       const res = await fetch(url, {
         method: "POST",
         signal: AbortSignal.timeout(30000),
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get(p.secret_reference!)}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${keyFor(p)}` },
         body: JSON.stringify({
-          model: model.model_code, temperature: 0.2, max_tokens: limit?.max_output_tokens ?? 4000,
+          model: model.model_code, max_tokens: limit?.max_output_tokens ?? 4000,
+          ...(p.code === "gemini" ? {} : { temperature: 0.2 }), // newer Gemini rejects it
           messages: [{ role: "system", content: `${rules} ${tasks[task](language)}` }, { role: "user", content: `<story>\n${text}\n</story>` }],
         }),
       });
@@ -115,12 +122,13 @@ Deno.serve(async (req) => {
         job_id: job.data.id, user_id: uid, provider_id: p.id, model_id: model.id, success: true,
         input_tokens: data.usage?.prompt_tokens ?? null, output_tokens: data.usage?.completion_tokens ?? null,
       });
-      return reply({ text: output, incomplete: cut });
+      return reply({ text: output, incomplete: cut, provider: p.code });
     } catch (e) {
       console.error(p.code, (e as Error).message);
+      failures.push(`${p.code}: ${(e as Error).message.slice(0, 40)}`);
       await db.from("ai_usage_logs").insert({ job_id: job.data.id, user_id: uid, provider_id: p.id, model_id: model.id, success: false });
     }
   }
   await db.from("ai_jobs").update({ status: "failed", attempt_count: attempts, error_code: "provider_failed", completed_at: new Date().toISOString() }).eq("id", job.data.id);
-  return reply({ error: "AI could not answer right now. Try again later." }, 502);
+  return reply({ error: `AI could not answer (${failures.join(", ")}).` }, 502);
 });

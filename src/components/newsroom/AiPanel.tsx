@@ -3,12 +3,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 
 async function ask<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase().functions.invoke("ai-assistant", { body });
-  if (error) {
-    const detail = await (error as { context?: Response }).context?.json?.().catch(() => null);
-    throw new Error(detail?.error ?? "AI is not reachable.");
-  }
-  return data as T;
+  const { data } = await supabase().auth.getSession();
+  const res = await fetch("/ai", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify(body) });
+  const answer = await res.json().catch(() => null);
+  if (!res.ok || !answer) throw new Error(answer?.error ?? "AI is not reachable.");
+  return answer as T;
 }
 
 const tasks = [["headline", "हेडलाइन सुझाव"], ["summarize", "सारांश"], ["rewrite", "भाषा सुधार"], ["translate", "अनुवाद"]] as const;
@@ -20,7 +19,7 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [result, setResult] = useState<{ task: Task; text: string } | null>(null);
+  const [result, setResult] = useState<{ task: Task; text: string; provider?: string } | null>(null);
 
   useEffect(() => {
     if (open && available === null) ask<{ available: boolean }>({ action: "status" }).then((r) => setAvailable(r.available), () => setAvailable(false));
@@ -33,8 +32,8 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
     try {
       // Headline help reads the current headline too; corrections and translations get the story only.
       const input = task === "rewrite" || task === "translate" ? text : `${headline}\n\n${text}`;
-      const r = await ask<{ text: string; incomplete?: boolean }>({ action: "run", task, language, text: input });
-      setResult({ task, text: r.text });
+      const r = await ask<{ text: string; incomplete?: boolean; provider?: string }>({ action: "run", task, language, text: input });
+      setResult({ task, text: r.text, provider: r.provider });
       if (r.incomplete) setMessage("Answer was cut short. Check the end.");
     } catch (e) {
       setMessage((e as Error).message);
@@ -67,7 +66,7 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
           {message && <p role="status" className="text-sm text-accent">{message}</p>}
           {result && (
             <div className="grid gap-2 rounded border border-dashed border-accent p-3">
-              <p className="text-xs font-bold uppercase text-accent">AI draft — इस्तेमाल से पहले जाँचें</p>
+              <p className="text-xs font-bold uppercase text-accent">AI draft {result.provider && `(${result.provider})`} — इस्तेमाल से पहले जाँचें</p>
               {result.task === "headline" ? (
                 result.text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => (
                   <button key={l} type="button" onClick={() => onHeadline(l.slice(0, 200))} className="btn !justify-start text-left">{l}</button>

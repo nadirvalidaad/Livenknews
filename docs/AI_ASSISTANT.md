@@ -13,3 +13,6 @@ Structure is in place; no provider is switched on and no key exists.
 3. Set `ai_providers.is_enabled = true` (and `is_primary` on one).
 
 Not tested against any real provider yet.
+
+## 2026-12-29: switched on
+The owner keeps the keys as Cloudflare Worker secrets. `/ai` passes them to the function (`wrangler.json*` has `keep_vars`). `GET /ai` shows true/false per provider. Models: gemini-3.8-flash (primary), openai/gpt-oss-120b (Groq), meta/llama-3.3-70b-instruct (NVIDIA). Keep the provider accounts without billing so nothing can be charged. Not yet tested with a real request.
