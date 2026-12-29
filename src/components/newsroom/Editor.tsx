@@ -9,7 +9,9 @@ import { setArticlePhoto } from "@/lib/upload";
 import { featured, type Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
+export type Seed = { headline: string; notes: string; storyId?: string; language?: "hi" | "en"; categoryId?: string; locationId?: string };
 export type Draft = {
+  story_id?: string;
   review_note?: string | null;
   id: string; headline: string; summary: string | null; content_text: string | null; content_json: JSONContent | null; language_code: "hi" | "en";
   category_id: string; location_id: string; slug: string; status: string; revision: number;
@@ -29,22 +31,22 @@ const fromText = (text: string): JSONContent => ({
 });
 
 type Props = {
-  userId: string; isAdmin: boolean; isSectionEditor?: boolean; article: Draft | null; seed?: { headline: string; notes: string } | null;
+  userId: string; isAdmin: boolean; isSectionEditor?: boolean; article: Draft | null; seed?: Seed | null; onTranslate?: (a: Draft) => void;
   categories: Option[]; places: Option[]; onClose: () => void;
 };
 
-export function Editor({ userId, isAdmin, isSectionEditor, article, seed, categories, places, onClose }: Props) {
+export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTranslate, categories, places, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   // Controlled values, so nothing typed is lost when a save fails.
   const [v, setV] = useState({
-    language_code: article?.language_code ?? "hi",
+    language_code: article?.language_code ?? seed?.language ?? "hi",
     headline: article?.headline ?? seed?.headline.slice(0, 200) ?? "",
     summary: article?.summary ?? "",
     content_text: article?.content_text ?? seed?.notes ?? "",
-    category_id: article?.category_id ?? "",
-    location_id: article?.location_id ?? "",
+    category_id: article?.category_id ?? seed?.categoryId ?? "",
+    location_id: article?.location_id ?? seed?.locationId ?? "",
     is_breaking: article?.is_breaking ?? false,
     is_featured: article?.is_featured ?? false,
     caption: featured(article?.article_media)?.caption ?? "",
@@ -99,12 +101,17 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, catego
       let id = article?.id;
       let revision = article?.revision;
       if (!id) {
-        const story = await db.from("stories").insert({ created_by: userId }).select("id").single();
-        if (story.error) throw story.error;
+        // A second language edition joins the existing story.
+        let storyId = seed?.storyId;
+        if (!storyId) {
+          const story = await db.from("stories").insert({ created_by: userId }).select("id").single();
+          if (story.error) throw story.error;
+          storyId = story.data.id as string;
+        }
         id = crypto.randomUUID();
         // No .select() here: the read policy cannot see a row inside its own insert.
         const { error } = await db.from("articles").insert({
-          id, story_id: story.data.id, author_id: userId, created_by: userId, status: "draft",
+          id, story_id: storyId, author_id: userId, created_by: userId, status: "draft",
           language_code: v.language_code, category_id: v.category_id, location_id: v.location_id,
           slug: `${slugify(v.headline)}-${id.slice(0, 8)}`, ...content,
         });
@@ -182,6 +189,11 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, catego
           set("content_text", x); setDirty(true); setEditorKey((k) => k + 1);
         }}
         onUndo={previous ? () => { setBody(previous.body); set("content_text", previous.text); setPrevious(null); setEditorKey((k) => k + 1); } : undefined} />}
+      {article && onTranslate && (
+        <button type="button" className="btn" disabled={busy || uploading} onClick={() => (!dirty || confirm("बिना save किए आगे बढ़ें?")) && onTranslate(article)}>
+          🌐 {article.language_code === "hi" ? "English" : "हिन्दी"} version
+        </button>
+      )}
       <h2 className="mt-4 border-b border-line pb-1 text-lg">Post settings</h2>
       <label className="grid gap-1 text-sm">Language
         <select className="field" value={v.language_code} disabled={Boolean(article)} onChange={(e) => set("language_code", e.target.value)}>

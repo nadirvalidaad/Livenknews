@@ -8,9 +8,9 @@ import { Team } from "./Team";
 import { Ads } from "./Ads";
 import { Radar } from "./Radar";
 import { ArticleList } from "./ArticleList";
-import { Editor, type Draft, type Option } from "./Editor";
+import { Editor, type Seed, type Draft, type Option } from "./Editor";
 
-const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
+const fields = "id,story_id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);
@@ -23,7 +23,17 @@ export function Desk({ userId }: { userId: string }) {
   const [card, setCard] = useState(false);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [seed, setSeed] = useState<{ headline: string; notes: string } | null>(null);
+  const [seed, setSeed] = useState<Seed | null>(null);
+
+  // Opens the other language edition of a story, creating a draft seeded with the original text.
+  async function translate(a: Draft) {
+    const language = a.language_code === "hi" ? "en" : "hi";
+    const { data, error } = await supabase().from("articles").select(fields).eq("story_id", a.story_id!).eq("language_code", language).maybeSingle();
+    if (error) return setError(error.message);
+    if (data) return setEditing(data as unknown as Draft);
+    setSeed({ headline: a.headline, notes: a.content_text ?? "", storyId: a.story_id, language, categoryId: a.category_id, locationId: a.location_id });
+    setEditing("new");
+  }
   const [tab, setTab] = useState<"mine" | "all" | "review" | "radar" | "team" | "ads">("mine");
 
   const isEditor = role === "super_admin" || role === "admin" || role === "chief_editor";
@@ -81,6 +91,7 @@ export function Desk({ userId }: { userId: string }) {
       )}
       {tab === "radar" && !editing ? <Radar onDraft={(headline, notes) => { setSeed({ headline, notes }); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
+          key={editing === "new" ? "new" : editing.id} onTranslate={isSectionEditor ? undefined : translate}
           userId={userId} isAdmin={isEditor} isSectionEditor={isSectionEditor} categories={categories} places={places}
           article={editing === "new" ? null : editing} seed={editing === "new" ? seed : null}
           onClose={() => { setSeed(null); setEditing(null); void load(); }}

@@ -83,3 +83,6 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 ## Admin role (migration 034)
 - Admin = Chief Editor permissions plus Team management; no Ads, no Radar. Only a Super Admin can create or change Admin/Super Admin accounts.
 - Fixed: service_role had no table grants, so server functions rejected every caller ("Super Admin access required"). Checked with rolled-back SQL; not tried with a real login.
+
+## Hindi/English linking
+- Editor button "English/हिन्दी version" opens or creates the other edition of the same story (same story_id; category and location copied, photo not). The public article page already links the two once both are published. Not tried with a real login.

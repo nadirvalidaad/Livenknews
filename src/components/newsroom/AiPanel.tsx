@@ -18,7 +18,7 @@ const groups = [
 type Task = (typeof groups)[number][1][number][0];
 type Props = { language: "hi" | "en"; headline: string; text: string; onHeadline: (v: string) => void; onSummary: (v: string) => void; onBody: (v: string) => void; onUndo?: () => void };
 // These replace the story body; the old one can be restored.
-const replacesBody: Task[] = ["article", "improve", "rewrite"];
+const replacesBody: Task[] = ["article", "improve", "rewrite", "translate"];
 
 export function AiPanel({ language, headline, text, onHeadline, onSummary, onBody, onUndo }: Props) {
   const [open, setOpen] = useState(false);
@@ -38,7 +38,9 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary, onBod
     try {
       // Headline help reads the current headline too; corrections and translations get the story only.
       const input = ["article", "improve", "rewrite", "translate", "intro"].includes(task) ? text : `${headline}\n\n${text}`;
-      const r = await ask<{ text: string; incomplete?: boolean; provider?: string }>({ action: "run", task, language, text: input });
+      const r = await ask<{ text: string; incomplete?: boolean; provider?: string }>({ action: "run", task, text: input,
+        // Translation goes from whatever the text is written in, not from the edition chosen.
+        language: task === "translate" ? (/[\u0900-\u097F]/.test(input) ? "hi" : "en") : language });
       setResult({ task, text: r.text, provider: r.provider });
       if (r.incomplete) setMessage("Answer was cut short. Check the end.");
     } catch (e) {
