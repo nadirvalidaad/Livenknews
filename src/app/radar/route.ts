@@ -90,19 +90,49 @@ function cluster(items: Item[]) {
   }).sort((a, b) => b.priority - a.priority || b.items[0].at - a.items[0].at).slice(0, 30);
 }
 
+const headlines = (authorization: string, since: string) =>
+  fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/radar_items?select=section,title,link,source,published_at,seen_at&seen_at=gte.${since}&order=seen_at.desc&limit=1000`,
+    { headers: { Authorization: authorization, apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! }, cache: "no-store" });
+
+/** The last 24 hours of collected headlines, arranged by module. */
+async function dashboard(authorization: string) {
+  const [res, trends] = await Promise.all([
+    headlines(authorization, new Date(Date.now() - 86400000).toISOString()),
+    read("Google Trends", feeds.trends[0][1]).catch(() => [] as Item[]),
+  ]);
+  if (!res.ok) return Response.json({ error: "Dashboard अभी नहीं मिला।" }, { status: 502 });
+  const rows = (await res.json()) as { section: string; title: string; link: string; source: string; published_at: string | null; seen_at: string }[];
+  const grouped = (section: string) => cluster(rows.filter((r) => r.section === section)
+    .map((r) => ({ title: r.title, link: r.link, source: r.source, at: Date.parse(r.published_at ?? r.seen_at) })))
+    .map((s) => ({
+      ...s, trend: trend(s.items),
+      trending: trends.find((t) => t.title.length > 3 && s.items.some((i) => ` ${i.title.toLowerCase()} `.includes(` ${t.title.toLowerCase()} `)))?.title,
+    }));
+  const modules = { india: grouped("india"), up: grouped("up"), world: grouped("world"), sports: grouped("sports") };
+  const news = [...modules.india, ...modules.up, ...modules.world];
+  // Alerts follow editorial facts, not popularity.
+  const alerts = news.flatMap((s) => {
+    const reason = s.topic === "Health & Safety" && s.priority >= 35 ? "सेहत / सुरक्षा"
+      : s.sources >= 3 ? "बड़ी खबर" : s.trend === "Rising" ? "बढ़ती हुई खबर"
+      : s.trending && s.sources === 1 ? "Trending पर पुष्टि बाकी" : "";
+    return reason ? [{ ...s, reason }] : [];
+  }).sort((a, b) => b.priority - a.priority).slice(0, 5);
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.source, (counts.get(r.source) ?? 0) + 1);
+  return Response.json({
+    checkedAt: rows.length ? Date.parse(rows[0].seen_at) : 0,
+    total: rows.length, confirmed: news.filter((s) => s.sources > 1).length,
+    coverage: [...counts].sort((a, b) => b[1] - a[1]),
+    alerts, trends: trends.slice(0, 10),
+    modules: Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, v.slice(0, 3)])),
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function GET(request: Request) {
   const authorization = request.headers.get("Authorization");
   if (!authorization || !(await isSuperAdmin(authorization))) return Response.json({ error: "Super Admin only" }, { status: 403 });
   const section = new URL(request.url).searchParams.get("s") ?? "india";
-  if (section === "brief") {
-    const since = new Date(Date.now() - 86400000).toISOString();
-    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/radar_items?select=title,link,source,published_at,seen_at&section=neq.sports&seen_at=gte.${since}&order=seen_at.desc&limit=600`,
-      { headers: { Authorization: authorization, apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! }, cache: "no-store" });
-    if (!res.ok) return Response.json({ error: "सार अभी नहीं मिला।" }, { status: 502 });
-    const rows = (await res.json()) as { title: string; link: string; source: string; published_at: string | null; seen_at: string }[];
-    const items = rows.map((r) => ({ title: r.title, link: r.link, source: r.source, at: Date.parse(r.published_at ?? r.seen_at) }));
-    return Response.json({ checkedAt: rows.length ? Date.parse(rows[0].seen_at) : 0, failed: [], stories: cluster(items).slice(0, 10).map((s) => ({ ...s, trend: trend(s.items) })) }, { headers: { "Cache-Control": "no-store" } });
-  }
+  if (section === "dashboard") return dashboard(authorization);
   const list = feeds[Object.hasOwn(feeds, section) ? (section as keyof typeof feeds) : "india"];
   const [results, searched] = await Promise.all([
     Promise.allSettled(list.map(([source, url]) => read(source, url))),

@@ -27,6 +27,9 @@ NOT tested: real logins (admin, reporter), real AI request, live feeds, phone la
 
 Not built: scheduled/continuous collection, morning and performance summaries, rising/falling status, viral score, pushed alerts, disease-specific verification against health authorities, five headline suggestions (three today), server-side AI drafts into the review queue.
 
+## Milestone 2: dashboard
+Radar opens on a dashboard: 24-hour figures, alerts, India, UP, World, Sports, Trends, data coverage. Verification shows source counts only; no story is marked Verified or Disputed.
+
 ## Update: trend and headlines
 - 24-hour view shows Rising/Stable/Falling when a story has 2+ headlines. Headline help now asks for five.
 
