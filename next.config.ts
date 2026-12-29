@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  async redirects() {
-    return [{ source: "/", destination: "/hi", permanent: false }];
+  // The Hindi home page is served AT "/", not redirected to: site verification reads that address.
+  async rewrites() {
+    return [{ source: "/", destination: "/hi" }];
   },
 };
 export default config;
