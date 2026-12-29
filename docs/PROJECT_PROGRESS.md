@@ -59,3 +59,9 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Home: more stories, "show more" (`/feed`), state and category blocks only where stories exist.
 - `/[lang]/reels`: swipe-through text+photo stories; replaces "Latest" in the bottom bar.
 - Separate installable "NK Desk" app for `/newsroom` (`public/newsroom.webmanifest`). Phones that already installed the public app may need the browser's "Add to Home screen". Not tested on a real phone.
+
+## 2026-12-29 — Ads fix, reporter accounts, profiles, search
+- Ads get `allow-same-origin` only in browsers without a newsroom session. A network's script can therefore read public-site storage and alter the page for readers.
+- `team-admin` function: Super Admin creates accounts with a password (not Super Admin) and edits name/title. Not yet tried with a real login.
+- Author page shows photo and story count. Home shows 5 sections and 5 states with "see all".
+- Indexing switched on; Google verification meta added.

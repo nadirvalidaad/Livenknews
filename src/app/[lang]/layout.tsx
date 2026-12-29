@@ -24,9 +24,9 @@ import { formatToday, text, toLang } from "@/lib/i18n";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   manifest: "/manifest.webmanifest",
+  verification: { google: "aCeGaABIIuVsa1IRurmoC8dXRoF06crQh4MqYJfQHqA" },
   title: { default: "LIVE NK NEWS", template: "%s | LIVE NK NEWS" },
   openGraph: { siteName: "LIVE NK NEWS", images: ["/og.png"] },
-  robots: { index: false, follow: false }, // switch on at launch
 };
 export const viewport: Viewport = { themeColor: "#0d1830" };
 

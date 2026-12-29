@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Stories } from "@/components/Stories";
-import { getArticles, getAuthor } from "@/lib/data";
+import { countByAuthor, getArticles, getAuthor } from "@/lib/data";
 import { toLang } from "@/lib/i18n";
 
 type Props = { params: Promise<{ lang: string; id: string }> };
@@ -22,13 +22,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AuthorPage({ params }: Props) {
   const { lang, id, author } = await load(params);
+  const total = await countByAuthor(id);
   return (
     <div className="mx-auto max-w-2xl">
       <header className="mb-5 flex items-center gap-4 border-b-2 border-navy pb-4">
-        <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-2xl text-white">{author.name.charAt(0)}</span>
+        {author.avatar
+          ? <img src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/reporter-avatars/${author.avatar}`} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+          : <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-2xl text-white">{author.name.charAt(0)}</span>}
         <div>
           <h1 className="text-2xl">{author.name}</h1>
           {author.designation && <p className="text-muted">{author.designation}</p>}
+          <p className="mt-1 text-sm font-bold text-accent">{lang === "hi" ? "कुल खबरें" : "Total stories"}: {total}</p>
         </div>
       </header>
       <Stories items={await getArticles(lang, { authorId: id })} lang={lang} />

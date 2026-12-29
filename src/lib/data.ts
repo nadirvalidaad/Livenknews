@@ -154,3 +154,9 @@ export async function getParents(ids: string[]) {
   if (error) console.error(error);
   return new Map((data ?? []).flatMap((l) => (l.parent_id ? [[l.id as string, l.parent_id as string] as const] : [])));
 }
+
+/** Published stories by one writer, both editions together. */
+export async function countByAuthor(id: string) {
+  const { count } = await db().from("articles").select("id", { count: "exact", head: true }).eq("author_id", id).eq("status", "published").is("deleted_at", null);
+  return count ?? 0;
+}

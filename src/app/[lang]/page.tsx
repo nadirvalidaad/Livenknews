@@ -99,6 +99,27 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               </section>
             );
           })}
+          {([
+            { title: t.sections, href: "sections", list: categories.filter((c) => !c.parent_id)
+              .sort((a, b) => Number(sections.some((s) => s.c.id === b.id)) - Number(sections.some((s) => s.c.id === a.id)))
+              .map((c) => ({ id: c.id, href: `category/${c.slug}`, name: lang === "hi" ? c.name_hi : c.name_en })) },
+            { title: t.statesShort, href: "states", list: [...states].sort((a, b) => Number(byState.has(b.id)) - Number(byState.has(a.id)))
+              .map((s) => ({ id: s.id, href: `location/${lang === "hi" ? s.slug_hi : s.slug_en}`, name: lang === "hi" ? s.name_hi : s.name_en })) },
+          ]).map((group) => (
+            <section key={group.href} className="mt-8">
+              <SectionTitle href={`/${lang}/${group.href}`} more={t.more}>{group.title}</SectionTitle>
+              <ul className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
+                {group.list.slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <Link href={`/${lang}/${item.href}`} className="flex h-full items-center justify-between rounded border border-l-4 border-line border-l-accent bg-white px-3 py-3 font-semibold hover:text-accent">
+                      {item.name}<span aria-hidden className="text-muted">›</span>
+                    </Link>
+                  </li>
+                ))}
+                <li><Link href={`/${lang}/${group.href}`} className="flex h-full items-center justify-center rounded bg-navy px-3 py-3 font-semibold text-white">{lang === "hi" ? "सभी देखें" : "See all"} ›</Link></li>
+              </ul>
+            </section>
+          ))}
           {(articles?.length ?? 0) > used && (
             <section className="mt-8">
               <SectionTitle>{lang === "hi" ? "और खबरें" : "More stories"}</SectionTitle>
