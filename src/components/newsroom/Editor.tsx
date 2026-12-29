@@ -52,6 +52,9 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, categories, 
   });
   const [body, setBody] = useState<JSONContent>(() => article?.content_json ?? fromText(article?.content_text ?? ""));
   const [uploading, setUploading] = useState(false);
+  // The rich editor reads `body` only when mounted, so replacing the body remounts it.
+  const [editorKey, setEditorKey] = useState(0);
+  const [previous, setPrevious] = useState<{ body: JSONContent; text: string } | null>(null);
   const [preview, setPreview] = useState(false);
   const [dirty, setDirty] = useState(false);
   useEffect(() => {
@@ -166,10 +169,18 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, categories, 
         </article>
       )}
       <div className={preview ? "hidden" : ""}>
-        <RichEditor language={v.language_code} initial={body} userId={userId} onUploading={setUploading}
+        <RichEditor key={editorKey} language={v.language_code} initial={body} userId={userId} onUploading={setUploading}
           onChange={(json, text) => { setBody(json); setDirty(true); set("content_text", text); }} />
       </div>
-      {!preview && <AiPanel language={v.language_code} headline={v.headline} text={v.content_text} onHeadline={(x) => set("headline", x)} onSummary={(x) => set("summary", x)} />}
+      {!preview && <AiPanel language={v.language_code} headline={v.headline} text={v.content_text} onHeadline={(x) => set("headline", x)} onSummary={(x) => set("summary", x)}
+        onBody={(x) => {
+          setPrevious({ body, text: v.content_text });
+          // Photos already placed in the story are kept at the end.
+          const next = fromText(x);
+          setBody({ ...next, content: [...(next.content ?? []), ...(body.content ?? []).filter((n) => n.type === "image")] });
+          set("content_text", x); setDirty(true); setEditorKey((k) => k + 1);
+        }}
+        onUndo={previous ? () => { setBody(previous.body); set("content_text", previous.text); setPrevious(null); setEditorKey((k) => k + 1); } : undefined} />}
       <h2 className="mt-4 border-b border-line pb-1 text-lg">Post settings</h2>
       <label className="grid gap-1 text-sm">Language
         <select className="field" value={v.language_code} disabled={Boolean(article)} onChange={(e) => set("language_code", e.target.value)}>

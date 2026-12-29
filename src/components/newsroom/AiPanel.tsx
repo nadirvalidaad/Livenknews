@@ -10,11 +10,17 @@ async function ask<T>(body: Record<string, unknown>): Promise<T> {
   return answer as T;
 }
 
-const tasks = [["headline", "हेडलाइन सुझाव"], ["summarize", "सारांश"], ["rewrite", "भाषा सुधार"], ["translate", "अनुवाद"]] as const;
-type Task = (typeof tasks)[number][0];
-type Props = { language: "hi" | "en"; headline: string; text: string; onHeadline: (v: string) => void; onSummary: (v: string) => void };
+const groups = [
+  ["लिखें", [["article", "नोट्स से पूरी खबर"]]],
+  ["सुधारें", [["improve", "खबर बेहतर करें"], ["intro", "शुरुआत सुधारें"], ["rewrite", "व्याकरण सुधार"], ["translate", "अनुवाद"]]],
+  ["तैयार करें", [["headline", "हेडलाइन"], ["summarize", "सारांश"], ["seo", "SEO"], ["caption", "फ़ोटो कैप्शन"]]],
+] as const;
+type Task = (typeof groups)[number][1][number][0];
+type Props = { language: "hi" | "en"; headline: string; text: string; onHeadline: (v: string) => void; onSummary: (v: string) => void; onBody: (v: string) => void; onUndo?: () => void };
+// These replace the story body; the old one can be restored.
+const replacesBody: Task[] = ["article", "improve", "rewrite"];
 
-export function AiPanel({ language, headline, text, onHeadline, onSummary }: Props) {
+export function AiPanel({ language, headline, text, onHeadline, onSummary, onBody, onUndo }: Props) {
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +37,7 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
     setResult(null);
     try {
       // Headline help reads the current headline too; corrections and translations get the story only.
-      const input = task === "rewrite" || task === "translate" ? text : `${headline}\n\n${text}`;
+      const input = ["article", "improve", "rewrite", "translate", "intro"].includes(task) ? text : `${headline}\n\n${text}`;
       const r = await ask<{ text: string; incomplete?: boolean; provider?: string }>({ action: "run", task, language, text: input });
       setResult({ task, text: r.text, provider: r.provider });
       if (r.incomplete) setMessage("Answer was cut short. Check the end.");
@@ -59,9 +65,14 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
       {open && (
         <div className="grid gap-3 border-t border-line p-3">
           {available === false && <p className="text-sm text-muted">AI अभी चालू नहीं है। API जुड़ने के बाद ये बटन काम करेंगे।</p>}
-          <div className="grid grid-cols-2 gap-2">
-            {tasks.map(([task, label]) => <button key={task} type="button" className="btn" disabled={!available || busy} onClick={() => run(task)}>{label}</button>)}
-          </div>
+          <p className="text-xs text-muted">पहले नीचे बॉक्स में अपनी जानकारी लिखें (कीबोर्ड के 🎤 से बोलकर भी)। AI नया तथ्य नहीं जोड़ेगा।</p>
+          {groups.map(([title, tasks]) => (
+            <div key={title} className="grid grid-cols-2 gap-2">
+              <p className="col-span-2 text-sm font-semibold">{title}</p>
+              {tasks.map(([task, label]) => <button key={task} type="button" className="btn" disabled={!available || busy} onClick={() => run(task)}>{label}</button>)}
+            </div>
+          ))}
+          {onUndo && <button type="button" className="btn" onClick={onUndo}>↩ पुरानी खबर वापस लाएँ</button>}
           {busy && <p role="status" className="text-sm">सोच रहा है…</p>}
           {message && <p role="status" className="text-sm text-accent">{message}</p>}
           {result && (
@@ -73,10 +84,13 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary }: Pro
                 ))
               ) : (
                 <>
-                  <p className="max-h-60 overflow-y-auto whitespace-pre-wrap text-sm">{result.text}</p>
+                  <p className="max-h-60 overflow-y-auto whitespace-pre-wrap text-sm">{result.text.split("MISSING:")[0].trim()}</p>
+                  {result.text.includes("MISSING:") && <p className="text-sm font-semibold text-accent">जानकारी अधूरी है: {result.text.split("MISSING:")[1].trim()}</p>}
                   {result.task === "summarize"
                     ? <button type="button" className="btn" onClick={() => onSummary(result.text)}>Subheadline में डालें</button>
-                    : <button type="button" className="btn" onClick={() => copy(result.text)}>Copy</button>}
+                    : replacesBody.includes(result.task)
+                      ? <button type="button" className="btn" onClick={() => { onBody(result.text.split("MISSING:")[0].trim()); setResult(null); }}>खबर में लागू करें</button>
+                      : <button type="button" className="btn" onClick={() => copy(result.text)}>Copy</button>}
                 </>
               )}
             </div>

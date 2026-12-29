@@ -70,3 +70,7 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Reporters: draft → "Review के लिए भेजें". Super Admin, Chief Editor or the assigned Section Editor publishes or returns with a note.
 - Reporters cannot change a published story or its photo. Enforced by database triggers.
 - Checked with rolled-back SQL: reporter publish blocked, submit ok, edit of published blocked, admin publish ok. Not tried with a real reporter login.
+
+## Reporter writing assistant
+- Editor panel: full story from notes, improve, introduction, grammar, translate, headlines, summary, SEO, photo caption; apply/undo; missing-information notice. ai-assistant redeployed. Not tried with a real provider request.
+- Voice notes use the phone keyboard microphone; no transcription service.
