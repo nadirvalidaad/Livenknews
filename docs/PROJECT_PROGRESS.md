@@ -89,3 +89,6 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 
 ## SEO fields
 - Editor has SEO title, description, keywords; AI SEO result fills them. Public article metadata already used title and description.
+
+## Feeds
+- /news-sitemap.xml (last 48 hours, listed in robots.txt), /rss and /rss?lang=en.
