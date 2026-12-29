@@ -26,3 +26,8 @@ Tested: type check and production build; SQL role checks; /radar returns 403 wit
 NOT tested: real logins (admin, reporter), real AI request, live feeds, phone layout.
 
 Not built: scheduled/continuous collection, morning and performance summaries, rising/falling status, viral score, pushed alerts, disease-specific verification against health authorities, five headline suggestions (three today), server-side AI drafts into the review queue.
+
+## Update: scheduled collection (migration 035)
+- radar-collect runs every 30 minutes (pg_cron). First run: 259 headlines, 11 of 11 feeds succeeded from Supabase. Kept 7 days.
+- Radar > "24 घंटे": top 10 story groups from the last day, available any morning. It is built on open, not sent as a notification.
+- "Not built" above no longer includes scheduled collection or the summary view.

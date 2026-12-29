@@ -1,4 +1,5 @@
-// Super Admin news radar. Reads public RSS feeds on request and stores nothing.
+// Super Admin news radar. Sections read public RSS feeds live; the 24-hour summary reads
+// the headlines collected every 30 minutes by the radar-collect function.
 export const dynamic = "force-dynamic";
 
 const bbc = "https://feeds.bbci.co.uk";
@@ -86,6 +87,15 @@ export async function GET(request: Request) {
   const authorization = request.headers.get("Authorization");
   if (!authorization || !(await isSuperAdmin(authorization))) return Response.json({ error: "Super Admin only" }, { status: 403 });
   const section = new URL(request.url).searchParams.get("s") ?? "india";
+  if (section === "brief") {
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/radar_items?select=title,link,source,published_at,seen_at&section=neq.sports&seen_at=gte.${since}&order=seen_at.desc&limit=600`,
+      { headers: { Authorization: authorization, apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! }, cache: "no-store" });
+    if (!res.ok) return Response.json({ error: "सार अभी नहीं मिला।" }, { status: 502 });
+    const rows = (await res.json()) as { title: string; link: string; source: string; published_at: string | null; seen_at: string }[];
+    const items = rows.map((r) => ({ title: r.title, link: r.link, source: r.source, at: Date.parse(r.published_at ?? r.seen_at) }));
+    return Response.json({ checkedAt: rows.length ? Date.parse(rows[0].seen_at) : 0, failed: [], stories: cluster(items).slice(0, 10) }, { headers: { "Cache-Control": "no-store" } });
+  }
   const list = feeds[Object.hasOwn(feeds, section) ? (section as keyof typeof feeds) : "india"];
   const [results, searched] = await Promise.all([
     Promise.allSettled(list.map(([source, url]) => read(source, url))),

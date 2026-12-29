@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 
-const sections = [["india", "India"], ["up", "UP"], ["world", "World"], ["sports", "Sports"], ["trends", "Trends"]] as const;
+const sections = [["brief", "24 घंटे"], ["india", "India"], ["up", "UP"], ["world", "World"], ["sports", "Sports"], ["trends", "Trends"]] as const;
 type Item = { title: string; link: string; source: string; at: number; traffic?: string };
 type Data = { checkedAt: number; failed: string[]; stories: { items: Item[]; sources: number; topic: string; priority: number; trending?: string }[] };
 const time = (at: number) => (at ? new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "समय अज्ञात");
 
 export function Radar({ onDraft }: { onDraft: (headline: string, notes: string) => void }) {
-  const [section, setSection] = useState<string>("india");
+  const [section, setSection] = useState<string>("brief");
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [topic, setTopic] = useState("");
