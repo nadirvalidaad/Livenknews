@@ -10,6 +10,7 @@ import { featured, type Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Draft = {
+  review_note?: string | null;
   id: string; headline: string; summary: string | null; content_text: string | null; content_json: JSONContent | null; language_code: "hi" | "en";
   category_id: string; location_id: string; slug: string; status: string; revision: number;
   is_breaking: boolean; is_featured: boolean; updated_at: string;
@@ -28,11 +29,11 @@ const fromText = (text: string): JSONContent => ({
 });
 
 type Props = {
-  userId: string; isAdmin: boolean; article: Draft | null;
+  userId: string; isAdmin: boolean; isSectionEditor?: boolean; article: Draft | null;
   categories: Option[]; places: Option[]; onClose: () => void;
 };
 
-export function Editor({ userId, isAdmin, article, categories, places, onClose }: Props) {
+export function Editor({ userId, isAdmin, isSectionEditor, article, categories, places, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -71,10 +72,12 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       .order("revision", { ascending: false }).limit(20).then(({ data }) => setHistory(data ?? []));
   }, [article]);
   const lockedPlace = Boolean(article) && !isAdmin;
+  // Editors publish; reporters send for review. The database enforces the same rule.
+  const canPublish = isAdmin || (isSectionEditor && Boolean(article) && article?.author_id !== userId);
 
-  async function save(status: string) {
+  async function save(status: string, reviewNote?: string) {
     if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
-    if (status === "published" && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
+    if ((status === "published" || status === "submitted") && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     if (status === "published") {
       // Catches a story written in one language but filed under the other edition.
       const letters = `${v.headline} ${v.content_text}`;
@@ -114,7 +117,7 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       }
       // Matching on revision stops this save from overwriting someone else's newer edit.
       const { data, error } = await db.from("articles")
-        .update({ ...content, ...editorial, status, category_id: v.category_id, location_id: v.location_id })
+        .update({ ...content, ...editorial, ...(reviewNote === undefined ? {} : { review_note: reviewNote }), status, category_id: v.category_id, location_id: v.location_id })
         .eq("id", id).eq("revision", revision!).select("id");
       if (error) throw error;
       if (!data.length) throw new Error("This article was changed by someone else. Go back and open it again.");
@@ -137,12 +140,22 @@ export function Editor({ userId, isAdmin, article, categories, places, onClose }
       <div className="sticky top-0 z-20 -mx-4 flex gap-2 whitespace-nowrap border-b border-line bg-paper px-4 py-2">
         <button type="button" disabled={busy || uploading} aria-label="Back" className="btn !px-3" onClick={() => (!dirty || confirm("Leave without saving your changes?")) && onClose()}>←</button>
         <button type="button" className="btn ml-auto !px-3" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
-        {published
-          ? <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => confirm("Remove this story from the website?") && save("unpublished")}>Unpublish</button>
-          : <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => save("draft")}>Save draft</button>}
-        <button type="button" disabled={busy || uploading} className="btn-primary !border-accent !bg-accent !px-3" onClick={() => save("published")}>{busy ? "Saving…" : published ? "Update" : "Publish"}</button>
+        {canPublish ? <>
+          {published
+            ? <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => confirm("Remove this story from the website?") && save("unpublished")}>Unpublish</button>
+            : article?.status === "submitted"
+              ? <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => { const why = prompt("Reporter को क्या सुधारना है?")?.trim(); if (why) void save("draft", why); }}>वापस भेजें</button>
+              : <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => save("draft")}>Save draft</button>}
+          <button type="button" disabled={busy || uploading} className="btn-primary !border-accent !bg-accent !px-3" onClick={() => save("published")}>{busy ? "Saving…" : published ? "Update" : "Publish"}</button>
+        </> : !published && <>
+          <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => save("draft")}>Save draft</button>
+          <button type="button" disabled={busy || uploading} className="btn-primary !border-accent !bg-accent !px-3" onClick={() => save("submitted")}>{busy ? "Saving…" : "Review के लिए भेजें"}</button>
+        </>}
       </div>
       {error && <p role="alert" className="text-accent">{error}</p>}
+      {article?.review_note && !published && <p className="border-l-4 border-accent bg-white p-3 text-sm"><b>Editor का नोट:</b> {article.review_note}</p>}
+      {article?.status === "submitted" && !canPublish && <p className="text-sm text-muted">यह खबर review में है।</p>}
+      {published && !canPublish && <p className="text-sm text-muted">Published खबर सिर्फ़ editor बदल सकता है।</p>}
       <input aria-label="Title" placeholder="Title / शीर्षक" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)}
         className="w-full border-0 border-b-2 border-line bg-transparent py-2 font-head text-2xl font-bold focus:border-accent focus:outline-none" />
       {preview && (

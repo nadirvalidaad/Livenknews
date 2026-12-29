@@ -4,8 +4,8 @@ import { useState } from "react";
 import { photoUrl, featured } from "@/lib/media";
 import type { Draft, Option } from "./Editor";
 
-const STATUS: Record<string, string> = { draft: "text-[#b45309]", published: "text-[#15803d]" };
-const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
+const STATUS: Record<string, string> = { draft: "text-[#b45309]", published: "text-[#15803d]", submitted: "text-[#1d4ed8]" };
+const label = (s: string) => s === "submitted" ? "In review" : s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 const day = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 // First visible character, keeping Hindi letters and their matras together.
 const initial = (s: string) => new Intl.Segmenter("hi").segment(s.trim())[Symbol.iterator]().next().value?.segment ?? "?";

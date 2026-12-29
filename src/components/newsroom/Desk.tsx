@@ -9,7 +9,7 @@ import { Ads } from "./Ads";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Draft, type Option } from "./Editor";
 
-const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
+const fields = "id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);
@@ -22,15 +22,18 @@ export function Desk({ userId }: { userId: string }) {
   const [card, setCard] = useState(false);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"mine" | "all" | "team" | "ads">("mine");
+  const [tab, setTab] = useState<"mine" | "all" | "review" | "team" | "ads">("mine");
 
   const isEditor = role === "super_admin" || role === "chief_editor";
+  const isSectionEditor = role === "section_editor";
 
   const load = useCallback(async () => {
     const db = supabase();
     setLoading(true);
     const [a, c, l, r] = await Promise.all([
-      (tab === "all" ? db.from("articles").select(fields) : db.from("articles").select(fields).eq("author_id", userId))
+      (tab === "all" ? db.from("articles").select(fields)
+        : tab === "review" ? db.from("articles").select(fields).eq("status", "submitted")
+        : db.from("articles").select(fields).eq("author_id", userId))
         .is("deleted_at", null).order("updated_at", { ascending: false }).limit(100),
       db.from("categories").select("id,name_en,name_hi").eq("is_active", true).order("display_order"),
       db.from("locations").select("id,name_en,name_hi").eq("is_active", true).order("name_en").limit(1000),
@@ -41,7 +44,7 @@ export function Desk({ userId }: { userId: string }) {
     const list = (a.data ?? []) as unknown as Draft[];
     setArticles(list);
     setLoading(false);
-    if (tab === "all" && list.length) {
+    if (tab !== "mine" && list.length) {
       const { data } = await db.from("profiles").select("id,display_name,full_name").in("id", [...new Set(list.map((x) => x.author_id))]);
       setAuthors(Object.fromEntries((data ?? []).map((p) => [p.id, p.display_name ?? p.full_name])));
     }
@@ -67,23 +70,23 @@ export function Desk({ userId }: { userId: string }) {
       {error && <p role="alert" className="mb-4 text-accent">{error}</p>}
       {card ? <IdCard userId={userId} onClose={() => setCard(false)} /> : <>
       {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
-      {isEditor && !editing && (
+      {(isEditor || isSectionEditor) && !editing && (
         <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
-          {([["mine", "My articles"], ["all", "All articles"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => (key !== "team" && key !== "ads") || role === "super_admin").map(([key, label]) => (
+          {([["mine", "My articles"], ["all", "All articles"], ["review", "Review"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : role === "super_admin")).map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-1 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
       {tab === "team" && !editing ? <Team userId={userId} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
-          userId={userId} isAdmin={isEditor} categories={categories} places={places}
+          userId={userId} isAdmin={isEditor} isSectionEditor={isSectionEditor} categories={categories} places={places}
           article={editing === "new" ? null : editing}
           onClose={() => { setEditing(null); void load(); }}
         />
       ) : (
         <ArticleList
           articles={articles} categories={categories} authors={authors} loading={loading}
-          showAuthor={tab === "all"} onOpen={setEditing} onNew={() => setEditing("new")}
+          showAuthor={tab !== "mine"} onOpen={setEditing} onNew={() => setEditing("new")}
         />
       )}
       </>}

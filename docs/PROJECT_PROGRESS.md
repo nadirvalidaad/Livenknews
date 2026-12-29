@@ -65,3 +65,8 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - `team-admin` function: Super Admin creates accounts with a password (not Super Admin) and edits name/title. Not yet tried with a real login.
 - Author page shows photo and story count. Home shows 5 sections and 5 states with "see all".
 - Indexing switched on; Google verification meta added.
+
+## Editorial approval (migration 033)
+- Reporters: draft → "Review के लिए भेजें". Super Admin, Chief Editor or the assigned Section Editor publishes or returns with a note.
+- Reporters cannot change a published story or its photo. Enforced by database triggers.
+- Checked with rolled-back SQL: reporter publish blocked, submit ok, edit of published blocked, admin publish ok. Not tried with a real reporter login.
