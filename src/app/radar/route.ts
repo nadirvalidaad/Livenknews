@@ -48,6 +48,20 @@ async function read(source: string, url: string): Promise<Item[]> {
 const stop = new Set("the a an and or of to in on for with from at by as is are was be has have after over says said new his her its their not will amid में के की का से को पर और है ने".split(" "));
 const words = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !stop.has(w)));
 
+// Keyword rules, not AI: they can miss or mislabel a story, and the screen says so.
+const topics: [string, RegExp][] = [
+  ["Health & Safety", /outbreak|virus|disease|hospital|health|flood|quake|cyclone|fire|blast|accident|killed|dead|alert|बीमारी|वायरस|बाढ़|भूकंप|हादसा|मौत/i],
+  ["Politics", /minister|parliament|election|govern|court|policy|party|modi|सरकार|मंत्री|चुनाव|संसद|अदालत/i],
+  ["Economy", /econom|market|rupee|bank|inflation|tax|trade|budget|gdp|बाज़ार|अर्थ|बैंक|बजट|महंगाई/i],
+  ["Tech & Education", /tech|\bai\b|isro|space|science|exam|school|universit|student|परीक्षा|स्कूल|छात्र|विज्ञान/i],
+];
+
+/** 0-100 from three visible facts: independent outlets, age, and a public-safety keyword. */
+function priority(sources: number, at: number, safety: boolean) {
+  const hours = at ? (Date.now() - at) / 3600000 : 48;
+  return Math.round(Math.min(sources, 4) * 15 + (hours < 3 ? 20 : hours < 12 ? 10 : 0) + (safety ? 20 : 0));
+}
+
 /** Groups headlines that share most of their words. A guess, so every link stays visible. */
 function cluster(items: Item[]) {
   const groups: { items: Item[]; words: Set<string> }[] = [];
@@ -60,8 +74,12 @@ function cluster(items: Item[]) {
     if (match) match.items.push(item);
     else groups.push({ items: [item], words: w });
   }
-  return groups.map((g) => ({ items: g.items, sources: new Set(g.items.map((i) => i.source)).size }))
-    .sort((a, b) => b.sources - a.sources || b.items[0].at - a.items[0].at).slice(0, 30);
+  return groups.map((g) => {
+    const sources = new Set(g.items.map((i) => i.source)).size;
+    const titles = g.items.map((i) => i.title).join(" ");
+    const topic = topics.find(([, rule]) => rule.test(titles))?.[0] ?? "Other";
+    return { items: g.items, sources, topic, priority: priority(sources, g.items[0].at, topic === "Health & Safety") };
+  }).sort((a, b) => b.priority - a.priority || b.items[0].at - a.items[0].at).slice(0, 30);
 }
 
 export async function GET(request: Request) {
@@ -69,10 +87,17 @@ export async function GET(request: Request) {
   if (!authorization || !(await isSuperAdmin(authorization))) return Response.json({ error: "Super Admin only" }, { status: 403 });
   const section = new URL(request.url).searchParams.get("s") ?? "india";
   const list = feeds[Object.hasOwn(feeds, section) ? (section as keyof typeof feeds) : "india"];
-  const results = await Promise.allSettled(list.map(([source, url]) => read(source, url)));
+  const [results, searched] = await Promise.all([
+    Promise.allSettled(list.map(([source, url]) => read(source, url))),
+    section === "trends" ? Promise.resolve([] as Item[]) : read("Google Trends", feeds.trends[0][1]).catch(() => [] as Item[]),
+  ]);
   return Response.json({
     checkedAt: Date.now(),
     failed: list.filter((_, i) => results[i].status === "rejected").map(([source]) => source),
-    stories: cluster(results.flatMap((r) => (r.status === "fulfilled" ? r.value : []))),
+    stories: cluster(results.flatMap((r) => (r.status === "fulfilled" ? r.value : []))).map((s) => ({
+      ...s,
+      // A search term appearing in a headline shows interest, not truth.
+      trending: searched.find((t) => t.title.length > 3 && s.items.some((i) => ` ${i.title.toLowerCase()} `.includes(` ${t.title.toLowerCase()} `)))?.title,
+    })),
   }, { headers: { "Cache-Control": "no-store" } });
 }

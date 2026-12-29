@@ -1,0 +1,28 @@
+# AI News Intelligence: milestone report (2026-12-29)
+
+## Milestones 1-3 (audit, dashboard, reporter tools)
+Built: Super Admin radar (India, UP, World, Sports, Trends), reporter writing tools, editorial approval, Hindi/English linking, SEO fields.
+
+## Milestone 4: data sources and limits
+| Need | Source | Cost | Reliability |
+|---|---|---|---|
+| News | Publisher RSS (BBC, The Hindu, Indian Express, NDTV, Al Jazeera), PIB | No fee | Feeds can change or block; failures are shown on screen. Not verified from the live site. Check publisher terms before commercial reuse |
+| Trends | Google Trends public RSS | No fee | Not a guaranteed API; interest signal only |
+| AI text | Gemini, Groq, NVIDIA keys in Cloudflare | Free-tier limits unverified | 20 requests per user per day |
+| Live cricket/sports | Not chosen | Likely paid beyond a small free quota | PENDING |
+| Phone notifications | Web Push (needs VAPID keys) | No fee for Web Push itself | PENDING |
+
+## Milestone 5: security
+- RLS is on for all 39 public tables.
+- /radar checks the Super Admin role on the server. Admin and reporters get 403.
+- Reporters cannot publish or change published stories (database triggers; rolled-back SQL test).
+- Admin cannot create or change Admin/Super Admin accounts.
+- AI keys stay in the server; browser gets suggestions only.
+- Advisors: `verify_member` is public on purpose (ID card check); `submission_rate_limits` has no policy on purpose (server only).
+- Open: leaked password protection is off (Supabase dashboard > Authentication); newsroom-admin review_tip has a wrong UUID check.
+
+## Milestone 6: testing and acceptance
+Tested: type check and production build; SQL role checks; /radar returns 403 without login.
+NOT tested: real logins (admin, reporter), real AI request, live feeds, phone layout.
+
+Not built: scheduled/continuous collection, morning and performance summaries, rising/falling status, viral score, pushed alerts, disease-specific verification against health authorities, five headline suggestions (three today), server-side AI drafts into the review queue.
