@@ -26,7 +26,7 @@ export function Desk({ userId }: { userId: string }) {
   const [seed, setSeed] = useState<{ headline: string; notes: string } | null>(null);
   const [tab, setTab] = useState<"mine" | "all" | "review" | "radar" | "team" | "ads">("mine");
 
-  const isEditor = role === "super_admin" || role === "chief_editor";
+  const isEditor = role === "super_admin" || role === "admin" || role === "chief_editor";
   const isSectionEditor = role === "section_editor";
 
   const load = useCallback(async () => {
@@ -74,12 +74,12 @@ export function Desk({ userId }: { userId: string }) {
       {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
       {(isEditor || isSectionEditor) && !editing && (
         <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
-          {([["mine", "My articles"], ["all", "All articles"], ["review", "Review"], ["radar", "Radar"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : role === "super_admin")).map(([key, label]) => (
+          {([["mine", "My articles"], ["all", "All articles"], ["review", "Review"], ["radar", "Radar"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : key === "team" ? role === "super_admin" || role === "admin" : role === "super_admin")).map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-1 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
-      {tab === "radar" && !editing ? <Radar onDraft={(headline, notes) => { setSeed({ headline, notes }); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
+      {tab === "radar" && !editing ? <Radar onDraft={(headline, notes) => { setSeed({ headline, notes }); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
           userId={userId} isAdmin={isEditor} isSectionEditor={isSectionEditor} categories={categories} places={places}
           article={editing === "new" ? null : editing} seed={editing === "new" ? seed : null}

@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 
-const roles = [["reporter", "Reporter"], ["section_editor", "Section Editor"], ["chief_editor", "Chief Editor"], ["super_admin", "Super Admin"]] as const;
+const roles = [["reporter", "Reporter"], ["section_editor", "Section Editor"], ["chief_editor", "Chief Editor"], ["admin", "Admin"], ["super_admin", "Super Admin"]] as const;
 type User = { user_id: string; email: string; full_name: string | null; designation: string | null; role: string | null; is_active: boolean };
-type Summary = { published: number; drafts: number; tips_received: number; applications_pending: number; active_newsroom_users: number };
+type Team = { users: User[]; published: number; drafts: number };
 
-/** All privileged actions go through the server function, which re-checks that the caller is Super Admin. */
-async function admin<T>(body: Record<string, unknown>, fn = "newsroom-admin"): Promise<T> {
-  const { data, error } = await supabase().functions.invoke(fn, { body });
+/** All privileged actions go through the server function, which re-checks the caller's role. */
+async function admin<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase().functions.invoke("team-admin", { body });
   if (error) {
     const detail = await (error as { context?: Response }).context?.json().catch(() => null);
     throw new Error(detail?.error ?? error.message);
@@ -16,17 +16,17 @@ async function admin<T>(body: Record<string, unknown>, fn = "newsroom-admin"): P
   return data as T;
 }
 
-export function Team({ userId }: { userId: string }) {
-  const [users, setUsers] = useState<User[]>([]);
-  const [summary, setSummary] = useState<Summary | null>(null);
+export function Team({ userId, isSuper }: { userId: string; isSuper: boolean }) {
+  // Admins manage staff only; the server enforces the same.
+  const allowed = isSuper ? roles : roles.slice(0, 3);
+  const [team, setTeam] = useState<Team | null>(null);
+  const users = team?.users ?? [];
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [u, s] = await Promise.all([admin<{ users: User[] }>({ action: "list_users" }), admin<{ summary: Summary }>({ action: "dashboard_summary" })]);
-      setUsers(u.users);
-      setSummary(s.summary);
+      setTeam(await admin<Team>({ action: "list" }));
     } catch (e) {
       setMessage((e as Error).message);
     }
@@ -35,11 +35,11 @@ export function Team({ userId }: { userId: string }) {
     void load();
   }, [load]);
 
-  async function run(body: Record<string, unknown>, done: string, fn?: string) {
+  async function run(body: Record<string, unknown>, done: string) {
     setBusy(true);
     setMessage("");
     try {
-      await admin(body, fn);
+      await admin(body);
       setMessage(done);
       await load();
       return true;
@@ -53,9 +53,9 @@ export function Team({ userId }: { userId: string }) {
 
   return (
     <div className="grid gap-6">
-      {summary && (
+      {team && (
         <dl className="grid grid-cols-3 gap-2 text-center">
-          {([["Published", summary.published], ["Drafts", summary.drafts], ["Team", users.length]] as const).map(([label, n]) => (
+          {([["Published", team.published], ["Drafts", team.drafts], ["Team", users.length]] as const).map(([label, n]) => (
             <div key={label} className="border border-line bg-white p-3"><dd className="font-head text-2xl">{n}</dd><dt className="text-xs text-muted">{label}</dt></div>
           ))}
         </dl>
@@ -68,16 +68,16 @@ export function Team({ userId }: { userId: string }) {
             <p className="text-sm text-muted">{u.email}</p>
             <details className="my-1">
               <summary className="text-sm font-semibold text-accent">नाम / पद बदलें</summary>
-              <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void run({ action: "update_profile", user_id: u.user_id, full_name: f.get("name"), designation: f.get("title") }, "Profile save हो गई।", "team-admin"); }}>
+              <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void run({ action: "update_profile", user_id: u.user_id, full_name: f.get("name"), designation: f.get("title") }, "Profile save हो गई।"); }}>
                 <input name="name" required defaultValue={u.full_name ?? ""} placeholder="नाम" className="field" />
                 <input name="title" defaultValue={u.designation ?? ""} maxLength={80} placeholder="पद (जैसे Chief Director)" className="field" />
                 <button disabled={busy} className="btn">Save</button>
               </form>
             </details>
-            <select className="field mt-1" aria-label={`Role for ${u.email}`} value={u.role ?? ""} disabled={busy || u.user_id === userId}
+            <select className="field mt-1" aria-label={`Role for ${u.email}`} value={u.role ?? ""} disabled={busy || u.user_id === userId || (!isSuper && (u.role === "admin" || u.role === "super_admin"))}
               onChange={(e) => confirm(`Change role of ${u.email}?`) && run({ action: "assign_role", user_id: u.user_id, role_code: e.target.value }, "Role updated.")}>
               <option value="" disabled>No role</option>
-              {roles.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              {(allowed.some(([c]) => c === u.role) || !u.role ? allowed : roles).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
           </li>
         ))}
@@ -87,13 +87,13 @@ export function Team({ userId }: { userId: string }) {
           e.preventDefault();
           const form = e.currentTarget;
           const f = new FormData(form);
-          if (await run({ action: "create_user", email: f.get("email"), full_name: f.get("name"), password: f.get("password"), role_code: f.get("role") }, "Account बन गया। अब वो इसी email और password से login कर सकता है।", "team-admin")) form.reset();
+          if (await run({ action: "create_user", email: f.get("email"), full_name: f.get("name"), password: f.get("password"), role_code: f.get("role") }, "Account बन गया। अब वो इसी email और password से login कर सकता है।")) form.reset();
         }}>
-        <h2 className="text-lg">नया reporter / editor बनाएँ</h2>
+        <h2 className="text-lg">नया account बनाएँ</h2>
         <input name="name" required placeholder="पूरा नाम" className="field" />
         <input name="email" type="email" required placeholder="Email" className="field" autoComplete="off" />
         <input name="password" required minLength={8} placeholder="Password (कम से कम 8 अक्षर)" className="field" autoComplete="off" />
-        <select name="role" className="field">{roles.slice(0, 3).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
+        <select name="role" className="field">{(isSuper ? roles.slice(0, 4) : allowed).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
         <button disabled={busy} className="btn-primary">Account बनाएँ</button>
         {message && <p role="status" className="text-accent">{message}</p>}
       </form>

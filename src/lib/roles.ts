@@ -1,5 +1,6 @@
 export const roleNames: Record<string, { hi: string; en: string }> = {
   super_admin: { hi: "सुपर एडमिन", en: "Super Admin" },
+  admin: { hi: "एडमिन", en: "Admin" },
   chief_editor: { hi: "मुख्य संपादक", en: "Chief Editor" },
   section_editor: { hi: "सेक्शन संपादक", en: "Section Editor" },
   reporter: { hi: "रिपोर्टर", en: "Reporter" },

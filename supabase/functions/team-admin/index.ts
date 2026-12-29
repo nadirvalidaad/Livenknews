@@ -1,4 +1,5 @@
-// Super Admin only: create a newsroom account with a password, and edit a member's name and title.
+// Super Admin and Admin: list the team, create accounts, change roles and names.
+// Only a Super Admin can touch Super Admin or Admin accounts.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -7,7 +8,8 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const roles = ["reporter", "section_editor", "chief_editor"]; // Super Admin cannot be created here.
+const staff = ["reporter", "section_editor", "chief_editor"];
+const OWNER = "nadirkhalidali982@gmail.com";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -20,15 +22,61 @@ Deno.serve(async (req) => {
     db.from("profiles").select("is_active").eq("id", caller).maybeSingle(),
     db.from("user_roles").select("roles(code)").eq("user_id", caller).maybeSingle(),
   ]);
-  if (!me.data?.is_active || (mine.data?.roles as unknown as { code: string } | null)?.code !== "super_admin")
-    return reply({ error: "Super Admin access required" }, 403);
+  const myRole = (mine.data?.roles as unknown as { code: string } | null)?.code;
+  if (me.error || mine.error) return reply({ error: "Server could not check your role" }, 500);
+  if (!me.data?.is_active || (myRole !== "super_admin" && myRole !== "admin")) return reply({ error: "Admin access required" }, 403);
+  const isSuper = myRole === "super_admin";
+  const allowed = isSuper ? [...staff, "admin", "super_admin"] : staff;
+  const roleOf = async (id: string) => {
+    const r = await db.from("user_roles").select("roles(code)").eq("user_id", id).maybeSingle();
+    if (r.error) throw r.error;
+    return (r.data?.roles as unknown as { code: string } | null)?.code ?? null;
+  };
+  const protectedRole = (code: string | null) => !isSuper && (code === "super_admin" || code === "admin");
 
   const body = await req.json().catch(() => null);
-  const name = String(body?.full_name ?? "").trim();
+  if (!body) return reply({ error: "Invalid request" }, 400);
+
+  if (body.action === "list") {
+    const [users, profiles, links, published, drafts] = await Promise.all([
+      db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      db.from("profiles").select("id,full_name,designation,is_active"),
+      db.from("user_roles").select("user_id,roles(code)"),
+      db.from("articles").select("id", { count: "exact", head: true }).eq("status", "published").is("deleted_at", null),
+      db.from("articles").select("id", { count: "exact", head: true }).eq("status", "draft").is("deleted_at", null),
+    ]);
+    if (users.error || profiles.error || links.error) return reply({ error: "Team could not be loaded" }, 500);
+    return reply({
+      published: published.count ?? 0, drafts: drafts.count ?? 0,
+      users: users.data.users.map((u) => {
+        const p = profiles.data.find((x) => x.id === u.id);
+        const link = links.data.find((x) => x.user_id === u.id);
+        return { user_id: u.id, email: u.email, full_name: p?.full_name ?? null, designation: p?.designation ?? null, role: (link?.roles as unknown as { code: string } | undefined)?.code ?? null };
+      }),
+    });
+  }
+
+  if (body.action === "assign_role") {
+    const id = String(body.user_id ?? "");
+    const code = String(body.role_code ?? "");
+    const target = (await db.auth.admin.getUserById(id)).data?.user;
+    if (!target || !allowed.includes(code)) return reply({ error: "यह role आप नहीं दे सकते।" }, 400);
+    const old = await roleOf(id);
+    if (id === caller || protectedRole(old) || (target.email === OWNER && code !== "super_admin")) return reply({ error: "इस account का role आप नहीं बदल सकते।" }, 403);
+    const role = await db.from("roles").select("id").eq("code", code).single();
+    if (role.error) return reply({ error: "Role configuration is missing" }, 500);
+    const saved = await db.from("user_roles").upsert({ user_id: id, role_id: role.data.id, assigned_by: caller }, { onConflict: "user_id" });
+    if (saved.error) return reply({ error: "Role save नहीं हुआ।" }, 500);
+    await db.from("audit_logs").insert({ actor_id: caller, action: "user_role.assigned", entity_type: "user", entity_id: id, metadata: { old_role: old, new_role: code } });
+    return reply({ success: true });
+  }
+
+  const name = String(body.full_name ?? "").trim();
   if (!name || name.length > 120) return reply({ error: "नाम लिखें।" }, 400);
   const audit = (action: string, id: string, metadata: unknown) => db.from("audit_logs").insert({ actor_id: caller, action, entity_type: "user", entity_id: id, metadata });
 
   if (body.action === "update_profile") {
+    if (String(body.user_id) !== caller && protectedRole(await roleOf(String(body.user_id)))) return reply({ error: "यह profile आप नहीं बदल सकते।" }, 403);
     const designation = String(body.designation ?? "").trim().slice(0, 80) || null;
     const { data, error } = await db.from("profiles").update({ full_name: name, display_name: name, designation }).eq("id", String(body.user_id)).select("id").maybeSingle();
     if (error || !data) return reply({ error: "Profile could not be saved" }, 400);
@@ -40,7 +88,7 @@ Deno.serve(async (req) => {
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
     const code = String(body.role_code ?? "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roles.includes(code)) return reply({ error: "सही email और role दें।" }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowed.includes(code) || code === "super_admin") return reply({ error: "सही email और role दें।" }, 400);
     if (password.length < 8 || password.length > 72) return reply({ error: "Password कम से कम 8 अक्षर का रखें।" }, 400);
     const role = await db.from("roles").select("id").eq("code", code).single();
     if (role.error) return reply({ error: "Role configuration is missing" }, 500);

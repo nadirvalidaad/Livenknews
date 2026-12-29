@@ -79,3 +79,7 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 - Newsroom > Radar: India, UP, World, Sports, Trends from public RSS, read on request, nothing stored. /radar checks the Super Admin role on the server.
 - Headline grouping is a word-overlap estimate; it cannot detect syndication. No viral/priority scores. "Draft बनाओ" opens an unsaved draft; publishing is blocked while research notes remain.
 - Not done: live scores (needs a sports data API), alerts, scheduled collection, Hindi/English story linking. Feeds not verified from the live site.
+
+## Admin role (migration 034)
+- Admin = Chief Editor permissions plus Team management; no Ads, no Radar. Only a Super Admin can create or change Admin/Super Admin accounts.
+- Fixed: service_role had no table grants, so server functions rejected every caller ("Super Admin access required"). Checked with rolled-back SQL; not tried with a real login.
