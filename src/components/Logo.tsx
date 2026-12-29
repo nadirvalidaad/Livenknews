@@ -3,7 +3,7 @@
 
 /** Square NK icon for small spots. */
 export function Mark({ className = "h-9" }: { className?: string }) {
-  return <img src="/icon-192.png" alt="" aria-hidden width={192} height={192} className={`rounded ${className}`} />;
+  return <img src="/icon-192.png" alt="" aria-hidden width={192} height={192} className={`aspect-square w-auto shrink-0 rounded ${className}`} />;
 }
 
 export function Logo({ tagline, className = "h-14" }: { tagline?: string; className?: string }) {

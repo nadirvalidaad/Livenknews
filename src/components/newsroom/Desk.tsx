@@ -83,9 +83,9 @@ export function Desk({ userId }: { userId: string }) {
       {card ? <IdCard userId={userId} onClose={() => setCard(false)} /> : <>
       {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
       {(isEditor || isSectionEditor) && !editing && (
-        <nav className="mb-4 flex gap-1 rounded border border-line bg-white p-1">
-          {([["mine", "My articles"], ["all", "All articles"], ["review", "Review"], ["radar", "Radar"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : key === "team" ? role === "super_admin" || role === "admin" : role === "super_admin")).map(([key, label]) => (
-            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-1 rounded-sm text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
+        <nav className="mb-4 flex gap-1 overflow-x-auto rounded border border-line bg-white p-1">
+          {([["mine", "मेरी खबरें"], ["all", "सब खबरें"], ["review", "Review"], ["radar", "Radar"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : key === "team" ? role === "super_admin" || role === "admin" : role === "super_admin")).map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-auto shrink-0 whitespace-nowrap rounded-sm px-3 text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
