@@ -4,7 +4,7 @@ import { supabase } from "@/lib/browser";
 
 const sections = [["brief", "24 घंटे"], ["india", "India"], ["up", "UP"], ["world", "World"], ["sports", "Sports"], ["trends", "Trends"]] as const;
 type Item = { title: string; link: string; source: string; at: number; traffic?: string };
-type Data = { checkedAt: number; failed: string[]; stories: { items: Item[]; sources: number; topic: string; priority: number; trending?: string }[] };
+type Data = { checkedAt: number; failed: string[]; stories: { items: Item[]; sources: number; topic: string; priority: number; trending?: string; trend?: string }[] };
 const time = (at: number) => (at ? new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "समय अज्ञात");
 
 export function Radar({ onDraft }: { onDraft: (headline: string, notes: string) => void }) {
@@ -56,7 +56,7 @@ export function Radar({ onDraft }: { onDraft: (headline: string, notes: string) 
         {data?.stories.filter((s) => !topic || section === "trends" || section === "sports" || s.topic === topic).map((s) => (
           <li key={s.items[0].link + s.items[0].title} className="border border-line bg-white p-3">
             <p className={`text-xs font-bold ${s.sources > 1 ? "text-[#15803d]" : "text-[#b45309]"}`}>
-              {section === "trends" ? `खोज: ${s.items[0].traffic ?? "—"}` : `Priority ${s.priority} • ${s.sources > 1 ? `${s.sources} स्रोत` : "1 स्रोत, पुष्टि बाकी"}${s.trending ? ` • Trending: ${s.trending}` : ""}`}
+              {section === "trends" ? `खोज: ${s.items[0].traffic ?? "—"}` : `Priority ${s.priority} • ${s.sources > 1 ? `${s.sources} स्रोत` : "1 स्रोत, पुष्टि बाकी"}${s.trending ? ` • Trending: ${s.trending}` : ""}${s.trend ? ` • ${s.trend}` : ""}`}
             </p>
             <p className="font-semibold leading-snug">{s.items[0].title}</p>
             <ul className="mt-1 text-xs text-muted">

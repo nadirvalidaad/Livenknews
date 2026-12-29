@@ -63,6 +63,13 @@ function priority(sources: number, at: number, safety: boolean) {
   return Math.round(Math.min(sources, 4) * 15 + (hours < 3 ? 20 : hours < 12 ? 10 : 0) + (safety ? 20 : 0));
 }
 
+/** Compares headlines of the last 6 hours with older ones; one headline is too little to say. */
+function trend(items: Item[]) {
+  if (items.length < 2) return undefined;
+  const recent = items.filter((i) => Date.now() - i.at < 6 * 3600000).length;
+  return recent > items.length - recent ? "Rising" : recent === 0 ? "Falling" : "Stable";
+}
+
 /** Groups headlines that share most of their words. A guess, so every link stays visible. */
 function cluster(items: Item[]) {
   const groups: { items: Item[]; words: Set<string> }[] = [];
@@ -94,7 +101,7 @@ export async function GET(request: Request) {
     if (!res.ok) return Response.json({ error: "सार अभी नहीं मिला।" }, { status: 502 });
     const rows = (await res.json()) as { title: string; link: string; source: string; published_at: string | null; seen_at: string }[];
     const items = rows.map((r) => ({ title: r.title, link: r.link, source: r.source, at: Date.parse(r.published_at ?? r.seen_at) }));
-    return Response.json({ checkedAt: rows.length ? Date.parse(rows[0].seen_at) : 0, failed: [], stories: cluster(items).slice(0, 10) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ checkedAt: rows.length ? Date.parse(rows[0].seen_at) : 0, failed: [], stories: cluster(items).slice(0, 10).map((s) => ({ ...s, trend: trend(s.items) })) }, { headers: { "Cache-Control": "no-store" } });
   }
   const list = feeds[Object.hasOwn(feeds, section) ? (section as keyof typeof feeds) : "india"];
   const [results, searched] = await Promise.all([

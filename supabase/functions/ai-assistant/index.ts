@@ -17,7 +17,7 @@ const names = { hi: "Hindi (Devanagari script)", en: "English" } as const;
 type Lang = keyof typeof names;
 
 const tasks: Record<string, (language: Lang) => string> = {
-  headline: (l) => `Suggest 3 accurate, non-clickbait news headlines in ${names[l]}. One per line, no numbering.`,
+  headline: (l) => `Suggest 5 accurate, non-clickbait news headlines in ${names[l]}. One per line, no numbering.`,
   summarize: (l) => `Write a subheadline of at most 2 sentences in ${names[l]}. Output only the text.`,
   rewrite: (l) => `Correct spelling, grammar and punctuation of this ${names[l]} news text. Keep the meaning, tone and every fact. Output only the corrected text.`,
   translate: (l) => `Translate this news story into ${names[l === "hi" ? "en" : "hi"]}. Output only the translation.`,
