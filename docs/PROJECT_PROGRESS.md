@@ -86,3 +86,6 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 
 ## Hindi/English linking
 - Editor button "English/हिन्दी version" opens or creates the other edition of the same story (same story_id; category and location copied, photo not). The public article page already links the two once both are published. Not tried with a real login.
+
+## SEO fields
+- Editor has SEO title, description, keywords; AI SEO result fills them. Public article metadata already used title and description.

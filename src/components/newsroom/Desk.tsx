@@ -10,7 +10,7 @@ import { Radar } from "./Radar";
 import { ArticleList } from "./ArticleList";
 import { Editor, type Seed, type Draft, type Option } from "./Editor";
 
-const fields = "id,story_id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
+const fields = "id,seo_title,seo_description,seo_keywords,story_id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 export function Desk({ userId }: { userId: string }) {
   const [articles, setArticles] = useState<Draft[]>([]);

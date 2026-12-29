@@ -11,6 +11,7 @@ import { featured, type Media } from "@/lib/media";
 export type Option = { id: string; name_en: string; name_hi: string };
 export type Seed = { headline: string; notes: string; storyId?: string; language?: "hi" | "en"; categoryId?: string; locationId?: string };
 export type Draft = {
+  seo_title?: string | null; seo_description?: string | null; seo_keywords?: string[] | null;
   story_id?: string;
   review_note?: string | null;
   id: string; headline: string; summary: string | null; content_text: string | null; content_json: JSONContent | null; language_code: "hi" | "en";
@@ -42,6 +43,9 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
   // Controlled values, so nothing typed is lost when a save fails.
   const [v, setV] = useState({
     language_code: article?.language_code ?? seed?.language ?? "hi",
+    seo_title: article?.seo_title ?? "",
+    seo_description: article?.seo_description ?? "",
+    seo_keywords: article?.seo_keywords?.join(", ") ?? "",
     headline: article?.headline ?? seed?.headline.slice(0, 200) ?? "",
     summary: article?.summary ?? "",
     content_text: article?.content_text ?? seed?.notes ?? "",
@@ -95,7 +99,8 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
     setBusy(true);
     setError("");
     const db = supabase();
-    const content = { headline: v.headline.trim(), summary: v.summary.trim() || null, content_text: v.content_text, content_json: body };
+    const seo = { seo_title: v.seo_title.trim() || null, seo_description: v.seo_description.trim() || null, seo_keywords: v.seo_keywords.split(",").map((k) => k.trim()).filter(Boolean).slice(0, 10) };
+    const content = { ...seo, headline: v.headline.trim(), summary: v.summary.trim() || null, content_text: v.content_text, content_json: body };
     const editorial = isAdmin ? { is_breaking: v.is_breaking, is_featured: v.is_featured } : {};
     try {
       let id = article?.id;
@@ -181,6 +186,13 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
           onChange={(json, text) => { setBody(json); setDirty(true); set("content_text", text); }} />
       </div>
       {!preview && <AiPanel language={v.language_code} headline={v.headline} text={v.content_text} onHeadline={(x) => set("headline", x)} onSummary={(x) => set("summary", x)}
+        onSeo={(x) => {
+          const line = (name: string) => x.match(new RegExp(`^\\W*${name}\\W*?:\\s*(.+)$`, "im"))?.[1].replace(/\*+/g, "").trim();
+          const title = line("Title"), description = line("Description"), keywords = line("Keywords");
+          if (title) set("seo_title", title.slice(0, 70));
+          if (description) set("seo_description", description.slice(0, 170));
+          if (keywords) set("seo_keywords", keywords.slice(0, 200));
+        }}
         onBody={(x) => {
           setPrevious({ body, text: v.content_text });
           // Photos already placed in the story are kept at the end.
@@ -219,6 +231,14 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
           </select>
         </label>
       ))}
+      <details className="text-sm">
+        <summary className="cursor-pointer font-semibold">SEO (Google में कैसा दिखे)</summary>
+        <div className="mt-2 grid gap-2">
+          <label className="grid gap-1">SEO title<input className="field" maxLength={70} value={v.seo_title} onChange={(e) => set("seo_title", e.target.value)} placeholder="खाली हो तो headline" /></label>
+          <label className="grid gap-1">SEO description<textarea className="field" rows={2} maxLength={170} value={v.seo_description} onChange={(e) => set("seo_description", e.target.value)} placeholder="खाली हो तो subheadline" /></label>
+          <label className="grid gap-1">Keywords (comma से अलग)<input className="field" maxLength={200} value={v.seo_keywords} onChange={(e) => set("seo_keywords", e.target.value)} /></label>
+        </div>
+      </details>
       {isAdmin && ([["is_breaking", "Breaking news"], ["is_featured", "Featured"]] as const).map(([key, label]) => (
         <label key={key} className="flex gap-2 text-sm"><input type="checkbox" checked={v[key]} onChange={(e) => set(key, e.target.checked)} />{label}</label>
       ))}

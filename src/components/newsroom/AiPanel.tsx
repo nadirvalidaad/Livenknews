@@ -16,11 +16,11 @@ const groups = [
   ["तैयार करें", [["headline", "हेडलाइन"], ["summarize", "सारांश"], ["seo", "SEO"], ["caption", "फ़ोटो कैप्शन"]]],
 ] as const;
 type Task = (typeof groups)[number][1][number][0];
-type Props = { language: "hi" | "en"; headline: string; text: string; onHeadline: (v: string) => void; onSummary: (v: string) => void; onBody: (v: string) => void; onUndo?: () => void };
+type Props = { language: "hi" | "en"; headline: string; text: string; onHeadline: (v: string) => void; onSummary: (v: string) => void; onBody: (v: string) => void; onSeo: (v: string) => void; onUndo?: () => void };
 // These replace the story body; the old one can be restored.
 const replacesBody: Task[] = ["article", "improve", "rewrite", "translate"];
 
-export function AiPanel({ language, headline, text, onHeadline, onSummary, onBody, onUndo }: Props) {
+export function AiPanel({ language, headline, text, onHeadline, onSummary, onBody, onSeo, onUndo }: Props) {
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +90,9 @@ export function AiPanel({ language, headline, text, onHeadline, onSummary, onBod
                   {result.text.includes("MISSING:") && <p className="text-sm font-semibold text-accent">जानकारी अधूरी है: {result.text.split("MISSING:")[1].trim()}</p>}
                   {result.task === "summarize"
                     ? <button type="button" className="btn" onClick={() => onSummary(result.text)}>Subheadline में डालें</button>
-                    : replacesBody.includes(result.task)
+                    : result.task === "seo"
+                      ? <button type="button" className="btn" onClick={() => { onSeo(result.text); setMessage("SEO के खाने भर दिए। जाँचकर save करें।"); }}>SEO में डालें</button>
+                      : replacesBody.includes(result.task)
                       ? <button type="button" className="btn" onClick={() => { onBody(result.text.split("MISSING:")[0].trim()); setResult(null); }}>खबर में लागू करें</button>
                       : <button type="button" className="btn" onClick={() => copy(result.text)}>Copy</button>}
                 </>
