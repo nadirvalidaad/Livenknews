@@ -166,11 +166,11 @@ export async function countByAuthor(id: string) {
   return count ?? 0;
 }
 
-export type IndexRow = { language_code: Lang; category_id: string; location_id: string; author_id: string; slug: string; headline: string; published_at: string; updated_at: string };
+export type IndexRow = { language_code: Lang; category_id: string; location_id: string; author_id: string; slug: string; headline: string; published_at: string; updated_at: string; article_media: { object_path: string; is_featured: boolean }[] };
 
 /** Sitemaps के लिए हल्की सूची (body के बिना)। एक बार में अधिकतम 1000 नई खबरें। */
 export const getIndex = cache(async (): Promise<IndexRow[] | null> => {
-  const { data, error } = await db().from("articles").select("language_code,category_id,location_id,author_id,slug,headline,published_at,updated_at")
+  const { data, error } = await db().from("articles").select("language_code,category_id,location_id,author_id,slug,headline,published_at,updated_at,article_media(object_path,is_featured)")
     .eq("status", "published").is("deleted_at", null).order("published_at", { ascending: false }).limit(1000);
   if (error) console.error(error);
   return error ? null : (data as IndexRow[]);

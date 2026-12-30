@@ -35,3 +35,6 @@ A workers.dev address limits long-term SEO; a domain is a paid choice.
 ## Milestone 3 (2026-12-30)
 Done: large image preview, descriptions, canonical/hreflang/x-default, noindex search, saved and empty categories, Organization/WebSite/Breadcrumb data, lighter sitemaps with places and authors, hero image priority. Type check, build and local head tags checked; NOT checked on the live site with real data, rich results test not run.
 Not done: page cache (see above), image width/height (sizes not stored), 410 for removed stories.
+
+## Milestone 4 (2026-12-30)
+Already in place: News sitemap (48h), NewsArticle data, linked editions with self canonical. Added: author URL and title, ProfilePage data, og:locale, RSS discovery, policy links in publisher data, images in sitemap. Build and local head check passed; rich results and News inclusion NOT verified. Linked Hindi/English pairs so far: 0 (editorial work).

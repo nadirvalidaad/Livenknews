@@ -49,13 +49,14 @@ export default async function Layout({ children, params }: { children: React.Rea
   const here = "text-accent";
   const site = siteUrl();
   const publisher = { "@context": "https://schema.org", "@graph": [
-    { "@type": "NewsMediaOrganization", "@id": `${site}/#publisher`, name: "LIVE NK NEWS", alternateName: "NK News", url: site, logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
+    { "@type": "NewsMediaOrganization", "@id": `${site}/#publisher`, name: "LIVE NK NEWS", alternateName: "NK News", url: site, logo: { "@type": "ImageObject", url: `${site}/icon-512.png` }, publishingPrinciples: `${site}/${lang}/editorial-policy`, correctionsPolicy: `${site}/${lang}/corrections` },
     { "@type": "WebSite", "@id": `${site}/#website`, name: "LIVE NK NEWS", url: site, inLanguage: ["hi", "en"], publisher: { "@id": `${site}/#publisher` } },
   ] };
   return (
     <html lang={lang} suppressHydrationWarning>
       <body className="pb-16 md:pb-0">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(publisher).replace(/</g, "\\u003c") }} />
+        <link rel="alternate" type="application/rss+xml" title="LIVE NK NEWS" href={lang === "hi" ? "/rss" : "/rss?lang=en"} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: catchPrompt }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>

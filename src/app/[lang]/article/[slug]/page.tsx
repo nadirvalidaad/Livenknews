@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = a.seo_title || a.headline;
   const description = a.seo_description || a.summary || undefined;
   const { tags, section, author } = await tagsFor(a, lang);
-  return { title, description, keywords: tags, authors: author ? [{ name: author, url: `/${lang}/author/${a.author_id}` }] : undefined, alternates: { canonical: url, languages: { ...languages, "x-default": languages.hi ?? url } }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, tags, section, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
+  return { title, description, keywords: tags, authors: author ? [{ name: author, url: `/${lang}/author/${a.author_id}` }] : undefined, alternates: { canonical: url, languages: { ...languages, "x-default": languages.hi ?? url } }, openGraph: { siteName: "LIVE NK NEWS", locale: lang === "hi" ? "hi_IN" : "en_IN", ...(other && { alternateLocale: lang === "hi" ? "en_IN" : "hi_IN" }), images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, tags, section, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -70,9 +70,10 @@ export default async function ArticlePage({ params }: Props) {
     ...(photo && { image: [photoUrl(photo.object_path)] }),
     "@context": "https://schema.org", "@type": "NewsArticle", headline: a.headline, inLanguage: lang,
     datePublished: a.published_at, dateModified: a.updated_at,
-    ...(author && { author: { "@type": "Person", name: author.name } }),
+    ...(author && { author: { "@type": "Person", name: author.name, url: `${site}/${lang}/author/${a.author_id}`, ...(author.designation && { jobTitle: author.designation }) } }),
     publisher: { "@type": "NewsMediaOrganization", "@id": `${site}/#publisher`, url: site, name: "LIVE NK NEWS", alternateName: "NK News", logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
     description: a.seo_description || a.summary || undefined, keywords: tags.join(", "), articleSection: section,
+    isAccessibleForFree: true,
     mainEntityOfPage: `${site}/${lang}/article/${a.slug}`,
   };
   const crumbs = [[t.home, `/${lang}`], ...(category ? [[section!, `/${lang}/category/${category.slug}`]] : []), [a.headline, `/${lang}/article/${a.slug}`]];

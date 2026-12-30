@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Stories } from "@/components/Stories";
 import { countByAuthor, getArticles, getAuthor } from "@/lib/data";
 import { toLang } from "@/lib/i18n";
-import { alternates, both } from "@/lib/seo";
+import { alternates, both, siteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -25,8 +25,11 @@ export default async function AuthorPage({ params }: Props) {
   const { lang, id, author } = await load(params);
   const other = lang === "hi" ? "en" : "hi";
   const [total, mine, others] = await Promise.all([countByAuthor(id), getArticles(lang, { authorId: id, limit: 200 }), getArticles(other, { authorId: id, limit: 200 })]);
+  const url = `${siteUrl()}/${lang}/author/${id}`;
+  const person = { "@context": "https://schema.org", "@type": "ProfilePage", url, inLanguage: lang, mainEntity: { "@type": "Person", name: author.name, url, ...(author.designation && { jobTitle: author.designation }), worksFor: { "@type": "NewsMediaOrganization", "@id": `${siteUrl()}/#publisher`, name: "LIVE NK NEWS" } } };
   return (
     <div className="mx-auto max-w-2xl">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />
       <header className="mb-5 flex items-center gap-4 border-b-2 border-navy pb-4">
         {author.avatar
           ? <img src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/reporter-avatars/${author.avatar}`} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />

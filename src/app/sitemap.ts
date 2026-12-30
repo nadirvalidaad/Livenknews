@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getIndex, getPlaces } from "@/lib/data";
 import { langs } from "@/lib/i18n";
+import { photoUrl } from "@/lib/media";
 import { pages } from "@/lib/pages";
 import { siteUrl } from "@/lib/seo";
 
@@ -26,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...places.map((p) => ({ url: `${site}/${lang}/location/${encodeURIComponent(lang === "hi" ? p.slug_hi : p.slug_en)}` })),
       ...[...new Set(mine.map((r) => r.author_id))].map((id) => ({ url: `${site}/${lang}/author/${id}` })),
       ...Object.keys(pages).map((p) => ({ url: `${site}/${lang}/${p}` })),
-      ...mine.map((r) => ({ url: `${site}/${lang}/article/${encodeURIComponent(r.slug)}`, lastModified: r.updated_at })),
+      ...mine.map((r) => ({ url: `${site}/${lang}/article/${encodeURIComponent(r.slug)}`, lastModified: r.updated_at, images: r.article_media.filter((m) => m.is_featured).map((m) => photoUrl(m.object_path)) })),
     ];
   });
 }
