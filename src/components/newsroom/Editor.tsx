@@ -5,6 +5,8 @@ import { AiPanel } from "./AiPanel";
 import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
+import { RawStory } from "./RawStory";
+import type { Composed } from "@/lib/draft";
 import { releasePhotos, setArticlePhoto } from "@/lib/upload";
 import { featured, type Media } from "@/lib/media";
 
@@ -75,6 +77,24 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
     if (key !== "content_text") setDirty(true);
     setV((old) => ({ ...old, [key]: value }));
   };
+  const [aiMade, setAiMade] = useState(false);
+  function fill(c: Composed, raw: string) {
+    setPrevious({ body, text: v.content_text });
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const place = places.find((p) => same(p.name_en, c.location) || same(p.name_hi, c.location))
+      ?? places.find((p) => raw.includes(p.name_hi) || raw.toLowerCase().includes(p.name_en.toLowerCase()));
+    const next = fromText(c.body);
+    setBody({ ...next, content: [...(next.content ?? []), ...(body.content ?? []).filter((n) => n.type === "image")] });
+    setV((old) => ({
+      ...old, headline: c.headline.slice(0, 200), summary: c.summary, content_text: c.body,
+      seo_title: c.seoTitle, seo_description: c.seoDescription, seo_keywords: c.keywords,
+      category_id: old.category_id || (categories.find((x) => same(x.name_en, c.category))?.id ?? ""),
+      location_id: old.location_id || (place?.id ?? ""),
+    }));
+    setAiMade(true);
+    setDirty(true);
+    setEditorKey((k) => k + 1);
+  }
   const [history, setHistory] = useState<{ revision: number; headline: string; status_snapshot: string; created_at: string }[]>([]);
   useEffect(() => {
     if (!article) return;
@@ -90,7 +110,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
     if (missing.length) return setError(`खबर save नहीं हुई। पहले भरें: ${missing.join(", ")} (Category और Location नीचे "Post settings" में हैं)`);
     if ((status === "published" || status === "submitted") && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     if (status === "published") {
-      if (seed?.ai && !confirm("यह AI से बनी खबर है। क्या आपने तथ्य स्रोत से मिलाकर जाँच लिए हैं?")) return;
+      if ((seed?.ai || aiMade) && !confirm("यह AI से बनी खबर है। क्या आपने तथ्य स्रोत से मिलाकर जाँच लिए हैं?")) return;
       if (v.content_text.includes("जाँच के नोट्स")) return setError("पहले जाँच के नोट्स हटाएँ, फिर publish करें।");
       // Catches a story written in one language but filed under the other edition.
       const letters = `${v.headline} ${v.content_text}`;
@@ -190,6 +210,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
       {published && !canPublish && <p className="text-sm text-muted">Published खबर सिर्फ़ editor बदल सकता है।</p>}
       <input aria-label="Title" placeholder="Title / शीर्षक" value={v.headline} maxLength={200} onChange={(e) => set("headline", e.target.value)}
         className="w-full border-0 border-b-2 border-line bg-transparent py-2 font-head text-2xl font-bold focus:border-accent focus:outline-none" />
+      {!published && <div className={preview ? "hidden" : ""}><RawStory language={v.language_code as "hi" | "en"} categories={categories.map((c) => c.name_en)} onFill={fill} /></div>}
       {preview && (
         <article className="border border-line bg-white p-4">
           <h2 className="text-3xl">{v.headline}</h2>
