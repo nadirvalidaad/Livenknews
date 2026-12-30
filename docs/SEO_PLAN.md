@@ -21,13 +21,17 @@
 Secrets live in Supabase/Cloudflare secrets only. Keyword search volume and backlinks: no free source chosen; shown as "not available".
 
 ## Performance
-- Page cache: OpenNext incremental cache on Workers KV, 5 minute revalidate. Needs a KV namespace and config change. Check free write limit first.
+- Page cache: deferred (2026-12-30). KV free plan allows 1,000 writes/day; a 5 minute revalidate uses up to 288 per cached entry per day, so a few entries exhaust it. Revisit with traffic (R2, paid plan, or CDN cache on an own domain).
 - List queries and sitemaps stop loading article bodies.
 - Image width/height, hero priority.
 - Measure with PageSpeed before and after; field data only exists once there is traffic.
 
 ## Milestone 3 changes (no schema)
-Leave empty categories out of the sitemap and noindex them; max-image-preview:large; descriptions, canonical, hreflang, x-default; noindex search/saved; Organization, WebSite, BreadcrumbList; sitemap locations and authors; image sizes; lighter queries; page cache.
+Leave empty categories out of the sitemap and noindex them; max-image-preview:large; descriptions, canonical, hreflang, x-default; noindex search/saved; Organization, WebSite, BreadcrumbList; sitemap locations and authors; image sizes; lighter queries.
 
 ## Risks
-KV cache can show a story or an unpublish up to 5 minutes late. A workers.dev address limits long-term SEO; a domain is a paid choice.
+A workers.dev address limits long-term SEO; a domain is a paid choice.
+
+## Milestone 3 (2026-12-30)
+Done: large image preview, descriptions, canonical/hreflang/x-default, noindex search, saved and empty categories, Organization/WebSite/Breadcrumb data, lighter sitemaps with places and authors, hero image priority. Type check, build and local head tags checked; NOT checked on the live site with real data, rich results test not run.
+Not done: page cache (see above), image width/height (sizes not stored), 410 for removed stories.
