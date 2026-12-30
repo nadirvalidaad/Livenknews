@@ -32,6 +32,7 @@ export default async function LocationPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle>{name}</PageTitle>
+      <a href={`/${lang}/notifications?l=${place.id}`} className="btn mb-3 !min-h-9 text-sm">🔔 {lang === "hi" ? "Follow करें" : "Follow"}</a>
       {districts.length > 0 && (
         <details className="mb-3 rounded border border-line bg-white">
           <summary className="min-h-11 px-4 py-2.5 font-semibold">{text[lang].districts} ({districts.length})</summary>

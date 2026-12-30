@@ -39,6 +39,7 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle>{name}</PageTitle>
+      <Link href={`/${lang}/notifications?c=${category.id}`} className="btn mb-3 !min-h-9 text-sm">🔔 {lang === "hi" ? "Follow करें" : "Follow"}</Link>
       {children.length > 0 && (
         <nav className="scrollbar-none -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
           {[parent, ...children].map((c, i) => <Link key={c.id} href={`/${lang}/category/${c.slug}`} className={chip(c.id === category.id)}>{i === 0 ? text[lang].all : lang === "hi" ? c.name_hi : c.name_en}</Link>)}
