@@ -6,6 +6,7 @@ import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
 import { RawStory } from "./RawStory";
+import { SeoAssist } from "./SeoAssist";
 import type { Composed } from "@/lib/draft";
 import { releasePhotos, setArticlePhoto } from "@/lib/upload";
 import { featured, type Media } from "@/lib/media";
@@ -272,6 +273,8 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
           </select>
         </label>
       ))}
+      <SeoAssist headline={v.headline} summary={v.summary} text={v.content_text} seoTitle={v.seo_title} seoDescription={v.seo_description}
+        keywords={v.seo_keywords} hasPhoto={Boolean(photo || featured(article?.article_media))} caption={v.caption} />
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold">SEO (Google में कैसा दिखे)</summary>
         <div className="mt-2 grid gap-2">

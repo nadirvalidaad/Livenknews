@@ -42,3 +42,6 @@ Already in place: News sitemap (48h), NewsArticle data, linked editions with sel
 ## Milestone 5 (2026-12-30)
 Done: migration 038 (RLS Super Admin read, server write), seo-sync function (Search Console, needs secret GSC_SERVICE_ACCOUNT_JSON), lazy-loaded SEO tab with real content audit. Audit SQL checked in a rolled-back test; build passed. NOT tested: real Super Admin login, Google connection.
 Modules still missing: PageSpeed, GA4, Bing, Trends, competitors, automation schedule, settings.
+
+## Milestone 6 (done)
+Reporter SEO assistant in the story editor (`src/lib/seocheck.ts`). Live checks and a search preview; no schema change. The first keyword is treated as the focus keyword, so `articles.focus_keyword` was not added. Not tested with a real reporter login.
