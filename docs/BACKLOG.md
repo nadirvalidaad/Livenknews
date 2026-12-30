@@ -1,0 +1,12 @@
+# Unfinished work (kept since 2026-12-30)
+- Cricket API key, then live scores
+- Phone notifications (Web Push)
+- AI News Milestone 6: real login, review and publish, AI buttons
+- ID card: founder name, signature photo, office address; staff photo
+- Contact page: email, phone, address, grievance officer
+- Real-phone testing; Search Console sitemap submission
+- News-tip assignee bug (newsroom-admin)
+- Real upload/publish test of private draft photos
+- Password minimum length 10 (Supabase setting)
+- Other states' districts (status unverified); AI slug suggestion
+- SEO milestones 2-9 (docs/SEO_AUDIT.md)
