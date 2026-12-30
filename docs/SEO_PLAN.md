@@ -38,3 +38,7 @@ Not done: page cache (see above), image width/height (sizes not stored), 410 for
 
 ## Milestone 4 (2026-12-30)
 Already in place: News sitemap (48h), NewsArticle data, linked editions with self canonical. Added: author URL and title, ProfilePage data, og:locale, RSS discovery, policy links in publisher data, images in sitemap. Build and local head check passed; rich results and News inclusion NOT verified. Linked Hindi/English pairs so far: 0 (editorial work).
+
+## Milestone 5 (2026-12-30)
+Done: migration 038 (RLS Super Admin read, server write), seo-sync function (Search Console, needs secret GSC_SERVICE_ACCOUNT_JSON), lazy-loaded SEO tab with real content audit. Audit SQL checked in a rolled-back test; build passed. NOT tested: real Super Admin login, Google connection.
+Modules still missing: PageSpeed, GA4, Bing, Trends, competitors, automation schedule, settings.

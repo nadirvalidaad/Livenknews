@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { supabase } from "@/lib/browser";
 import { Install } from "@/components/Install";
 import { Mark } from "@/components/Logo";
@@ -10,6 +11,8 @@ import { Radar } from "./Radar";
 import { ArticleList } from "./ArticleList";
 import { showDraftPhoto } from "@/lib/upload";
 import { Editor, type Seed, type Draft, type Option } from "./Editor";
+
+const Seo = dynamic(() => import("./Seo").then((m) => m.Seo), { ssr: false, loading: () => <p className="text-muted">खुल रहा है…</p> });
 
 const fields = "id,seo_title,seo_description,seo_keywords,story_id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
@@ -40,7 +43,13 @@ export function Desk({ userId }: { userId: string }) {
     setSeed({ headline: a.headline, notes: a.content_text ?? "", storyId: a.story_id, language, categoryId: a.category_id, locationId: a.location_id });
     setEditing("new");
   }
-  const [tab, setTab] = useState<"mine" | "all" | "review" | "radar" | "team" | "ads">("mine");
+  async function openById(id: string) {
+    const { data, error } = await supabase().from("articles").select(fields).eq("id", id).maybeSingle();
+    if (error || !data) return setError(error?.message ?? "खबर नहीं खुली");
+    setEditing(data as unknown as Draft);
+  }
+
+  const [tab, setTab] = useState<"mine" | "all" | "review" | "radar" | "seo" | "team" | "ads">("mine");
 
   const isEditor = role === "super_admin" || role === "admin" || role === "chief_editor";
   const isSectionEditor = role === "section_editor";
@@ -90,12 +99,12 @@ export function Desk({ userId }: { userId: string }) {
       {!editing && role && <button type="button" onClick={() => setCard(true)} className="btn mb-3 w-full">🪪 मेरा ID कार्ड</button>}
       {(isEditor || isSectionEditor) && !editing && (
         <nav className="mb-4 flex gap-1 overflow-x-auto rounded border border-line bg-white p-1">
-          {([["mine", "मेरी खबरें"], ["all", "सब खबरें"], ["review", "Review"], ["radar", "Radar"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : key === "team" ? role === "super_admin" || role === "admin" : role === "super_admin")).map(([key, label]) => (
+          {([["mine", "मेरी खबरें"], ["all", "सब खबरें"], ["review", "Review"], ["radar", "Radar"], ["seo", "SEO"], ["team", "Team"], ["ads", "Ads"]] as const).filter(([key]) => key === "mine" || key === "review" || (key === "all" ? isEditor : key === "team" ? role === "super_admin" || role === "admin" : role === "super_admin")).map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)} aria-pressed={tab === key} className={`min-h-10 flex-auto shrink-0 whitespace-nowrap rounded-sm px-3 text-sm font-semibold ${tab === key ? "bg-navy text-white" : "text-muted"}`}>{label}</button>
           ))}
         </nav>
       )}
-      {tab === "radar" && !editing ? <Radar onDraft={(next) => { setSeed(next); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
+      {tab === "radar" && !editing ? <Radar onDraft={(next) => { setSeed(next); setEditing("new"); }} /> : tab === "seo" && !editing ? <Seo onOpen={openById} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
           key={editing === "new" ? "new" : editing.id} onTranslate={isSectionEditor ? undefined : translate}
           userId={userId} isAdmin={isEditor} isSectionEditor={isSectionEditor} categories={categories} places={places}
