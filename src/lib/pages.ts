@@ -8,8 +8,8 @@ export const pages: Record<string, { hi: Page; en: Page }> = {
     hi: { title: "हमारे बारे में", body: "LIVE NK NEWS एक स्वतंत्र डिजिटल समाचार मंच है, जो हिन्दी और अंग्रेज़ी में भारत की खबरें देता है।\n\nहमारा लक्ष्य राष्ट्रीय मुद्दों से लेकर ज़िले तक की ज़िम्मेदार, साफ़ और उपयोगी पत्रकारिता है।" },
   },
   contact: {
-    en: { title: "Contact Us", body: "Our official contact email and address will be published here before launch." },
-    hi: { title: "संपर्क करें", body: "हमारा आधिकारिक ईमेल और पता लॉन्च से पहले यहाँ प्रकाशित किया जाएगा।" },
+    en: { title: "Contact Us", body: "Reach LIVE NK NEWS for news tips, corrections, complaints and advertising. Official details will be published here before launch.\n\n## News desk\n\n- Email: coming soon\n- Phone / WhatsApp: coming soon\n\n## Office\n\n- Address: coming soon\n\n## Advertising\n\n- Contact: coming soon\n\n## Complaints and corrections\n\n- Grievance officer: coming soon" },
+    hi: { title: "संपर्क करें", body: "खबर की सूचना, सुधार, शिकायत और विज्ञापन के लिए LIVE NK NEWS से संपर्क करें। आधिकारिक जानकारी लॉन्च से पहले यहाँ प्रकाशित होगी।\n\n## न्यूज़ डेस्क\n\n- ईमेल: जल्द\n- फ़ोन / WhatsApp: जल्द\n\n## कार्यालय\n\n- पता: जल्द\n\n## विज्ञापन\n\n- संपर्क: जल्द\n\n## शिकायत और सुधार\n\n- शिकायत अधिकारी: जल्द" },
   },
   privacy: {
     en: { title: "Privacy Policy", body: "## What we collect\n\nReading the site needs no account. We may show advertisements from third-party networks such as Adsterra. Their code runs in an isolated frame; the network may receive technical data such as your IP address and browser type, and may use its own tracking. We do not run analytics trackers.\n\nOur hosting and database providers (Cloudflare and Supabase) process technical data such as IP addresses to deliver and protect the service.\n\n## Newsroom accounts\n\nFor staff we store name, email, role and editorial activity. The sign-in session is kept in the browser.\n\n## Changes\n\nThis policy will be updated before analytics or public forms are switched on." },
