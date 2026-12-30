@@ -27,7 +27,7 @@ Secrets live in Supabase/Cloudflare secrets only. Keyword search volume and back
 - Measure with PageSpeed before and after; field data only exists once there is traffic.
 
 ## Milestone 3 changes (no schema)
-max-image-preview:large; descriptions, canonical, hreflang, x-default; noindex search/saved; Organization, WebSite, BreadcrumbList; sitemap locations and authors; image sizes; lighter queries; page cache.
+Leave empty categories out of the sitemap and noindex them; max-image-preview:large; descriptions, canonical, hreflang, x-default; noindex search/saved; Organization, WebSite, BreadcrumbList; sitemap locations and authors; image sizes; lighter queries; page cache.
 
 ## Risks
 KV cache can show a story or an unpublish up to 5 minutes late. A workers.dev address limits long-term SEO; a domain is a paid choice.

@@ -9,7 +9,8 @@ Server-rendered pages; article title, description, canonical, hreflang for linke
 
 ## Gaps
 High
-1. Canonical and sitemap URLs depend on NEXT_PUBLIC_SITE_URL at build time (falls back to localhost or relative). Verify on the live robots.txt and sitemap.xml.
+1. Resolved 2026-12-30: live robots.txt and sitemap.xml (sent by owner) use correct absolute URLs.
+1b. 36 of 46 active categories have no story, yet their pages (both languages) are in the sitemap: thin pages.
 2. No page cache: fetch has revalidate 60 but OpenNext has no incremental cache configured, so visits likely query Supabase every time. Confirm with response headers.
 3. Site runs on a workers.dev subdomain. An own domain is strongly advisable before building search authority (paid; owner approval).
 4. No max-image-preview:large.
