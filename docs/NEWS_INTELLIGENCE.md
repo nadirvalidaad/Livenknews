@@ -25,7 +25,9 @@ Built: Super Admin radar (India, UP, World, Sports, Trends), reporter writing to
 - Admin cannot create or change Admin/Super Admin accounts.
 - AI keys stay in the server; browser gets suggestions only.
 - Advisors: `verify_member` is public on purpose (ID card check); `submission_rate_limits` has no policy on purpose (server only).
-- Open: leaked password protection is off (Supabase dashboard > Authentication); newsroom-admin review_tip has a wrong UUID check.
+- Advisor check 2026-12-30: no errors. `radar_state` has RLS with no policy (server only). `pg_net` is installed in the public schema (warning; left as is, the cron job depends on it).
+- Leaked password protection needs the Supabase Pro plan. On Free: set minimum password length 10+ with letters and digits (Authentication settings). Owner action.
+- Known bug, dormant: newsroom-admin `review_tip` rejects every assignee (UUID pattern misses one group). No screen calls it yet; fix when the tips screen is built.
 
 ## Milestone 6: testing and acceptance
 Tested: type check and production build; SQL role checks; /radar returns 403 without login.
