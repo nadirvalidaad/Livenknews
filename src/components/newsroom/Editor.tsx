@@ -86,7 +86,8 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
   const canPublish = isAdmin || (isSectionEditor && Boolean(article) && article?.author_id !== userId);
 
   async function save(status: string, reviewNote?: string) {
-    if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
+    const missing = [!v.headline.trim() && "Title (शीर्षक)", !v.category_id && "Category", !v.location_id && "Location"].filter(Boolean);
+    if (missing.length) return setError(`खबर save नहीं हुई। पहले भरें: ${missing.join(", ")} (Category और Location नीचे "Post settings" में हैं)`);
     if ((status === "published" || status === "submitted") && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     if (status === "published") {
       if (seed?.ai && !confirm("यह AI से बनी खबर है। क्या आपने तथ्य स्रोत से मिलाकर जाँच लिए हैं?")) return;
@@ -160,7 +161,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
   const published = article?.status === "published";
   return (
     <form onSubmit={(e) => e.preventDefault()} className="grid gap-3">
-      <div className="sticky top-0 z-20 -mx-4 flex gap-2 whitespace-nowrap border-b border-line bg-paper px-4 py-2">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap gap-2 whitespace-nowrap border-b border-line bg-paper px-4 py-2">
         <button type="button" disabled={busy || uploading} aria-label="Back" className="btn !px-3" onClick={() => (!dirty || confirm("Leave without saving your changes?")) && onClose()}>←</button>
         <button type="button" className="btn ml-auto !px-3" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
         {canPublish ? <>
@@ -174,8 +175,9 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
           <button type="button" disabled={busy || uploading} className="btn !px-3" onClick={() => save("draft")}>Save draft</button>
           <button type="button" disabled={busy || uploading} className="btn-primary !border-accent !bg-accent !px-3" onClick={() => save("submitted")}>{busy ? "Saving…" : "Review के लिए भेजें"}</button>
         </>}
+        {/* sticky bar के अंदर, ताकि नीचे scroll होने पर भी दिखे */}
+        {error && <p role="alert" className="w-full whitespace-normal text-sm font-semibold text-accent">{error}</p>}
       </div>
-      {error && <p role="alert" className="text-accent">{error}</p>}
       {seed?.sources && (
         <div className="rounded border border-line bg-white p-3 text-sm">
           <b>{seed.ai ? "AI draft: publish से पहले जाँचें" : "स्रोत"}</b>

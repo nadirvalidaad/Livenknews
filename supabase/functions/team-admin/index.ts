@@ -77,6 +77,8 @@ Deno.serve(async (req) => {
 
   if (body.action === "update_profile") {
     if (String(body.user_id) !== caller && protectedRole(await roleOf(String(body.user_id)))) return reply({ error: "यह profile आप नहीं बदल सकते।" }, 403);
+    const owner = (await db.auth.admin.getUserById(String(body.user_id))).data?.user;
+    if (owner?.email === OWNER && owner.id !== caller) return reply({ error: "यह profile आप नहीं बदल सकते।" }, 403);
     const designation = String(body.designation ?? "").trim().slice(0, 80) || null;
     const { data, error } = await db.from("profiles").update({ full_name: name, display_name: name, designation }).eq("id", String(body.user_id)).select("id").maybeSingle();
     if (error || !data) return reply({ error: "Profile could not be saved" }, 400);
@@ -88,7 +90,7 @@ Deno.serve(async (req) => {
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
     const code = String(body.role_code ?? "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowed.includes(code) || code === "super_admin") return reply({ error: "सही email और role दें।" }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowed.includes(code)) return reply({ error: "सही email और role दें।" }, 400);
     if (password.length < 8 || password.length > 72) return reply({ error: "Password कम से कम 8 अक्षर का रखें।" }, 400);
     const role = await db.from("roles").select("id").eq("code", code).single();
     if (role.error) return reply({ error: "Role configuration is missing" }, 500);

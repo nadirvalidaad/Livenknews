@@ -78,7 +78,7 @@ export function Team({ userId, isSuper }: { userId: string; isSuper: boolean }) 
               </form>
             </details>
             <select className="field mt-1" aria-label={`Role for ${u.email}`} value={u.role ?? ""} disabled={busy || u.user_id === userId || (!isSuper && (u.role === "admin" || u.role === "super_admin"))}
-              onChange={(e) => confirm(`Change role of ${u.email}?`) && run({ action: "assign_role", user_id: u.user_id, role_code: e.target.value }, "Role updated.")}>
+              onChange={(e) => confirm(e.target.value === "super_admin" ? `${u.email} को SUPER ADMIN बनाएँ? इन्हें आपके जैसा पूरा control मिलेगा (team, ads, radar, SEO)।` : `Change role of ${u.email}?`) && run({ action: "assign_role", user_id: u.user_id, role_code: e.target.value }, "Role updated.")}>
               <option value="" disabled>No role</option>
               {(allowed.some(([c]) => c === u.role) || !u.role ? allowed : roles).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
@@ -90,13 +90,14 @@ export function Team({ userId, isSuper }: { userId: string; isSuper: boolean }) 
           e.preventDefault();
           const form = e.currentTarget;
           const f = new FormData(form);
+          if (f.get("role") === "super_admin" && !confirm("इस नए account को SUPER ADMIN बनाएँ? इसे आपके जैसा पूरा control मिलेगा।")) return;
           if (await run({ action: "create_user", email: f.get("email"), full_name: f.get("name"), password: f.get("password"), role_code: f.get("role") }, "Account बन गया। अब वो इसी email और password से login कर सकता है।")) form.reset();
         }}>
         <h2 className="text-lg">नया account बनाएँ</h2>
         <input name="name" required placeholder="पूरा नाम" className="field" />
         <input name="email" type="email" required placeholder="Email" className="field" autoComplete="off" />
         <input name="password" required minLength={8} placeholder="Password (कम से कम 8 अक्षर)" className="field" autoComplete="off" />
-        <select name="role" className="field">{(isSuper ? roles.slice(0, 4) : allowed).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
+        <select name="role" className="field">{allowed.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
         <button disabled={busy} className="btn-primary">Account बनाएँ</button>
         {message && <p role="status" className="text-accent">{message}</p>}
       </form>
