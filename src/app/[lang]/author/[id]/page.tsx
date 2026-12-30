@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Stories } from "@/components/Stories";
 import { countByAuthor, getArticles, getAuthor } from "@/lib/data";
 import { toLang } from "@/lib/i18n";
+import { alternates, both } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -17,7 +18,7 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, id, author } = await load(params);
-  return { title: author.name, alternates: { canonical: `/${lang}/author/${id}` } };
+  return { title: author.name, description: lang === "hi" ? `${author.name} की लिखी खबरें, LIVE NK NEWS पर।` : `Stories by ${author.name} on LIVE NK NEWS.`, alternates: alternates(lang, both(`/author/${id}`)) };
 }
 
 export default async function AuthorPage({ params }: Props) {

@@ -7,7 +7,7 @@ import { text, toLang } from "@/lib/i18n";
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: string; sort?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: text[toLang((await params).lang)].search };
+  return { title: text[toLang((await params).lang)].search, robots: { index: false, follow: true } };
 }
 
 export default async function Search({ params, searchParams }: Props) {

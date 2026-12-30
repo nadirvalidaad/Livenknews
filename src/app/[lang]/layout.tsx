@@ -21,14 +21,20 @@ import { themeScript, ThemeToggle } from "@/components/ThemeToggle";
 import { getCategories } from "@/lib/data";
 import { pages } from "@/lib/pages";
 import { formatToday, text, toLang } from "@/lib/i18n";
+import { descriptions, siteUrl } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const base: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   manifest: "/manifest.webmanifest",
   verification: { google: "aCeGaABIIuVsa1IRurmoC8dXRoF06crQh4MqYJfQHqA" },
   title: { default: "LIVE NK NEWS", template: "%s | LIVE NK NEWS" },
   openGraph: { siteName: "LIVE NK NEWS", images: ["/og.png"] },
 };
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  // Discover के लिए बड़ी photo preview की अनुमति
+  return { ...base, description: descriptions[toLang((await params).lang)], robots: { "max-image-preview": "large" } };
+}
+
 export const viewport: Viewport = { themeColor: "#0d1830" };
 
 export default async function Layout({ children, params }: { children: React.ReactNode; params: Promise<{ lang: string }> }) {
@@ -41,9 +47,15 @@ export default async function Layout({ children, params }: { children: React.Rea
   const section = "shrink-0 border-b-[3px] border-transparent px-3 py-2.5";
   const tab = "flex flex-col items-center gap-0.5 pb-1.5 pt-2";
   const here = "text-accent";
+  const site = siteUrl();
+  const publisher = { "@context": "https://schema.org", "@graph": [
+    { "@type": "NewsMediaOrganization", "@id": `${site}/#publisher`, name: "LIVE NK NEWS", alternateName: "NK News", url: site, logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
+    { "@type": "WebSite", "@id": `${site}/#website`, name: "LIVE NK NEWS", url: site, inLanguage: ["hi", "en"], publisher: { "@id": `${site}/#publisher` } },
+  ] };
   return (
     <html lang={lang} suppressHydrationWarning>
       <body className="pb-16 md:pb-0">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(publisher).replace(/</g, "\\u003c") }} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: catchPrompt }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>

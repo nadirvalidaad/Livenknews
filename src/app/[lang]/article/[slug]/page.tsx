@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = a.seo_title || a.headline;
   const description = a.seo_description || a.summary || undefined;
   const { tags, section, author } = await tagsFor(a, lang);
-  return { title, description, keywords: tags, authors: author ? [{ name: author, url: `/${lang}/author/${a.author_id}` }] : undefined, alternates: { canonical: url, languages }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, tags, section, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
+  return { title, description, keywords: tags, authors: author ? [{ name: author, url: `/${lang}/author/${a.author_id}` }] : undefined, alternates: { canonical: url, languages: { ...languages, "x-default": languages.hi ?? url } }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, tags, section, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -71,14 +71,17 @@ export default async function ArticlePage({ params }: Props) {
     "@context": "https://schema.org", "@type": "NewsArticle", headline: a.headline, inLanguage: lang,
     datePublished: a.published_at, dateModified: a.updated_at,
     ...(author && { author: { "@type": "Person", name: author.name } }),
-    publisher: { "@type": "NewsMediaOrganization", name: "LIVE NK NEWS", alternateName: "NK News", logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
+    publisher: { "@type": "NewsMediaOrganization", "@id": `${site}/#publisher`, url: site, name: "LIVE NK NEWS", alternateName: "NK News", logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
     description: a.seo_description || a.summary || undefined, keywords: tags.join(", "), articleSection: section,
     mainEntityOfPage: `${site}/${lang}/article/${a.slug}`,
   };
+  const crumbs = [[t.home, `/${lang}`], ...(category ? [[section!, `/${lang}/category/${category.slug}`]] : []), [a.headline, `/${lang}/article/${a.slug}`]];
+  const breadcrumb = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${site}${path}` })) };
   return (
     <article id="story" className="mx-auto max-w-2xl">
       <Progress />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
       <nav className="mb-3 flex items-center gap-1 text-sm text-muted">
         <Link href={`/${lang}`}>{t.home}</Link>
         {category && <><span aria-hidden>›</span><Link href={`/${lang}/category/${category.slug}`} className="font-bold text-accent">{lang === "hi" ? category.name_hi : category.name_en}</Link></>}
@@ -106,7 +109,7 @@ export default async function ArticlePage({ params }: Props) {
       {other && <Link href={`/${otherLang}/article/${other}`} lang={otherLang} className="mb-4 inline-block font-semibold text-accent underline">{t.otherEdition}</Link>}
       {photo && (
         <figure className="-mx-4 mb-6 sm:mx-0">
-          <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} className="w-full sm:rounded" />
+          <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} fetchPriority="high" className="w-full sm:rounded" />
           {(photo.caption || photo.credit_line) && (
             <figcaption className="mt-1.5 px-4 text-sm text-muted sm:px-0">
               {photo.caption}

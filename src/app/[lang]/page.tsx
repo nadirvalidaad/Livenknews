@@ -5,10 +5,11 @@ import { MyStateBanner } from "@/components/MyState";
 import { Meta, SectionTitle, Stories, Thumb } from "@/components/Stories";
 import { getArticles, getCategories, getParents, getStates } from "@/lib/data";
 import { text, toLang } from "@/lib/i18n";
+import { alternates, both, descriptions } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = toLang((await params).lang);
-  return { alternates: { canonical: `/${lang}`, languages: { hi: "/hi", en: "/en" } } };
+  return { description: descriptions[lang], alternates: alternates(lang, both("")) };
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {

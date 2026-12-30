@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageTitle, Stories } from "@/components/Stories";
 import { getArticles, getDistricts, getPlace } from "@/lib/data";
 import { text, toLang } from "@/lib/i18n";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -16,8 +17,12 @@ async function load(params: Props["params"]) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { name } = await load(params);
-  return { title: name };
+  const { lang, place, name } = await load(params);
+  return {
+    title: name,
+    description: lang === "hi" ? `${name} की ताज़ा खबरें, LIVE NK NEWS पर।` : `Latest news from ${name} on LIVE NK NEWS.`,
+    alternates: alternates(lang, { hi: `/location/${encodeURIComponent(place.slug_hi)}`, en: `/location/${encodeURIComponent(place.slug_en)}` }),
+  };
 }
 
 // A state also lists the stories of its districts.

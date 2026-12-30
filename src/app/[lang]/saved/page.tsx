@@ -6,7 +6,7 @@ import { text, toLang } from "@/lib/i18n";
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: text[toLang((await params).lang)].saved };
+  return { title: text[toLang((await params).lang)].saved, robots: { index: false, follow: true } };
 }
 
 export default async function Saved({ params }: Props) {

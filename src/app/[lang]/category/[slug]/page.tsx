@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageTitle, Stories } from "@/components/Stories";
 import { getArticles, getCategories } from "@/lib/data";
 import { text, toLang } from "@/lib/i18n";
+import { alternates, both, langsWithStories } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -18,7 +19,15 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, category, name } = await load(params);
-  return { title: name, alternates: { canonical: `/${lang}/category/${category.slug}` } };
+  const all = await getCategories();
+  const found = await langsWithStories([category.id, ...all.filter((c) => c.parent_id === category.id).map((c) => c.id)]);
+  const path = `/category/${category.slug}`;
+  return {
+    title: name,
+    description: lang === "hi" ? `${name} की ताज़ा खबरें, LIVE NK NEWS पर।` : `Latest ${name} news on LIVE NK NEWS.`,
+    alternates: alternates(lang, found?.length ? Object.fromEntries(found.map((l) => [l, path])) : both(path)),
+    ...(found && !found.includes(lang) && { robots: { index: false, follow: true } }),
+  };
 }
 
 export default async function CategoryPage({ params }: Props) {

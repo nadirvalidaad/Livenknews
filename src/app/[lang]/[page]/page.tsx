@@ -4,6 +4,7 @@ import { Body } from "@/components/Body";
 import { PageTitle } from "@/components/Stories";
 import { toLang } from "@/lib/i18n";
 import { pages } from "@/lib/pages";
+import { alternates, both } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; page: string }> };
 
@@ -16,7 +17,7 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, title } = await load(params);
-  return { title, alternates: { canonical: `/${(await params).lang}/${slug}`, languages: { hi: `/hi/${slug}`, en: `/en/${slug}` } } };
+  return { title, description: `${title} | LIVE NK NEWS`, alternates: alternates(toLang((await params).lang), both(`/${slug}`)) };
 }
 
 export default async function PolicyPage({ params }: Props) {

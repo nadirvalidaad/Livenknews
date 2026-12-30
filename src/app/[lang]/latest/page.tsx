@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Notice, PageTitle, Thumb } from "@/components/Stories";
 import { getArticles } from "@/lib/data";
 import { text, toLang, type Lang } from "@/lib/i18n";
+import { alternates, both, descriptions } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: text[lang].latest, alternates: { canonical: `/${lang}/latest` } };
+  return { title: text[lang].latest, description: descriptions[lang], alternates: alternates(lang, both("/latest")) };
 }
 
 const ist = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
