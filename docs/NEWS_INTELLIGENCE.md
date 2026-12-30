@@ -41,3 +41,7 @@ Radar opens on a dashboard: 24-hour figures, alerts, India, UP, World, Sports, T
 ## AI story from radar
 - "AI खबर" writes headline, summary, body and SEO from publishers' feed summaries (full text only for PIB releases), credits the sources, and opens an unsaved draft. Publishing asks the editor to confirm facts were checked. One AI request per click.
 - Article pages add keywords/tags (story keywords, section, place, reporter, LIVE NK NEWS, NK News), author and richer NewsArticle data.
+
+## Milestone 3 check (2026-12-30)
+- Reporter writing tools complete except slug suggestion. AI photo caption now fills the caption field.
+- Rolled-back SQL: Section Editor cannot manage an article with no assignment or with a category assignment only; reporter, Section Editor and Admin see 0 radar rows.

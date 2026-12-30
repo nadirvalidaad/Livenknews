@@ -195,6 +195,10 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
           onChange={(json, text) => { setBody(json); setDirty(true); set("content_text", text); }} />
       </div>
       {!preview && <AiPanel language={v.language_code} headline={v.headline} text={v.content_text} onHeadline={(x) => set("headline", x)} onSummary={(x) => set("summary", x)}
+        onCaption={(x) => {
+          const caption = x.match(/^\W*Caption\W*?:\s*(.+)$/im)?.[1].replace(/\*+/g, "").trim();
+          if (caption) set("caption", caption.slice(0, 200));
+        }}
         onSeo={(x) => {
           const line = (name: string) => x.match(new RegExp(`^\\W*${name}\\W*?:\\s*(.+)$`, "im"))?.[1].replace(/\*+/g, "").trim();
           const title = line("Title"), description = line("Description"), keywords = line("Keywords");
