@@ -18,13 +18,13 @@ function db() {
 
 export type Article = {
   id: string; headline: string; slug: string; summary: string | null; content_text: string | null;
-  seo_title: string | null; seo_description: string | null; published_at: string; updated_at: string;
+  seo_title: string | null; seo_description: string | null; seo_keywords?: string[] | null; published_at: string; updated_at: string;
   is_breaking: boolean; author_id: string; category_id: string; location_id: string; story_id: string; article_media: Media[]; content_json: Doc | null;
 };
 export type Category = { id: string; parent_id: string | null; slug: string; name_en: string; name_hi: string };
 export type Place = { id: string; location_type: string; name_en: string; name_hi: string; slug_en: string; slug_hi: string };
 
-const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
+const fields = "id,headline,slug,summary,content_text,content_json,seo_title,seo_description,seo_keywords,published_at,updated_at,is_breaking,author_id,category_id,location_id,story_id,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 type Filter = { categoryIds?: string[]; locationIds?: string[]; authorId?: string; search?: string; oldestFirst?: boolean; limit?: number; offset?: number };
 
@@ -117,6 +117,11 @@ export async function getPlace(lang: Lang, slug: string) {
   const { data, error } = await db().from("locations").select(placeFields).eq(lang === "hi" ? "slug_hi" : "slug_en", slug).eq("is_active", true).limit(1).maybeSingle();
   if (error) throw error;
   return data as Place | null;
+}
+
+export async function getPlaceName(lang: Lang, id: string): Promise<string | undefined> {
+  const { data } = await db().from("locations").select("name_en,name_hi").eq("id", id).maybeSingle();
+  return data ? (lang === "hi" ? data.name_hi : data.name_en) : undefined;
 }
 
 export async function getSlugByCode(code: string) {

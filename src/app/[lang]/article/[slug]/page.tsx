@@ -7,7 +7,7 @@ import { Share } from "@/components/Share";
 import { AdView } from "@/components/AdView";
 import { AdSlot } from "@/components/AdSlot";
 import { pickAds } from "@/lib/ads";
-import { getAds } from "@/lib/data";
+import { getAds, getPlaceName, type Article } from "@/lib/data";
 import { shortPath } from "@/lib/share";
 import { ShareCard } from "@/components/ShareCard";
 import { SaveButton } from "@/components/Saved";
@@ -15,9 +15,18 @@ import { Progress, TextSize } from "@/components/Reading";
 import { SectionTitle, Stories } from "@/components/Stories";
 import { getArticle, getArticles, getAuthor, getCategories, getTranslation } from "@/lib/data";
 import { featured, photoUrl } from "@/lib/media";
-import { formatDate, text, toLang } from "@/lib/i18n";
+import { formatDate, text, toLang, type Lang } from "@/lib/i18n";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
+
+/** The story's own keywords plus section, place, reporter and brand, without repeats. */
+async function tagsFor(a: Article, lang: Lang) {
+  const [author, categories, place] = await Promise.all([getAuthor(a.author_id), getCategories(), getPlaceName(lang, a.location_id)]);
+  const category = categories.find((c) => c.id === a.category_id);
+  const section = category && (lang === "hi" ? category.name_hi : category.name_en);
+  const tags = [...new Set([...(a.seo_keywords ?? []), section, place, author?.name, "LIVE NK NEWS", "NK News"].filter((t): t is string => Boolean(t)))];
+  return { tags, section, author: author?.name };
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await params;
@@ -32,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const photo = featured(a.article_media);
   const title = a.seo_title || a.headline;
   const description = a.seo_description || a.summary || undefined;
-  return { title, description, alternates: { canonical: url, languages }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
+  const { tags, section, author } = await tagsFor(a, lang);
+  return { title, description, keywords: tags, authors: author ? [{ name: author, url: `/${lang}/author/${a.author_id}` }] : undefined, alternates: { canonical: url, languages }, openGraph: { siteName: "LIVE NK NEWS", images: [photo ? photoUrl(photo.object_path) : "/og.png"], type: "article", title, description, url, tags, section, publishedTime: a.published_at, modifiedTime: a.updated_at }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -54,12 +64,16 @@ export default async function ArticlePage({ params }: Props) {
   const inlineAds = inline.length ? Array.from({ length: settings.inline_count }, (_, i) => {
     return <AdView key={i} ad={inline[i % inline.length]} lang={lang} />;
   }) : [];
+  const { tags, section } = await tagsFor(a, lang);
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const jsonLd = {
     ...(photo && { image: [photoUrl(photo.object_path)] }),
     "@context": "https://schema.org", "@type": "NewsArticle", headline: a.headline, inLanguage: lang,
     datePublished: a.published_at, dateModified: a.updated_at,
     ...(author && { author: { "@type": "Person", name: author.name } }),
-    publisher: { "@type": "Organization", name: "LIVE NK NEWS" },
+    publisher: { "@type": "NewsMediaOrganization", name: "LIVE NK NEWS", alternateName: "NK News", logo: { "@type": "ImageObject", url: `${site}/icon-512.png` } },
+    description: a.seo_description || a.summary || undefined, keywords: tags.join(", "), articleSection: section,
+    mainEntityOfPage: `${site}/${lang}/article/${a.slug}`,
   };
   return (
     <article id="story" className="mx-auto max-w-2xl">
@@ -103,6 +117,9 @@ export default async function ArticlePage({ params }: Props) {
       )}
       {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} ads={inlineAds} every={settings.every} /> : <Body text={a.content_text ?? ""} />}
       <AdSlot slot="article_bottom" lang={lang} categoryId={a.category_id} />
+      <ul aria-label="Tags" className="mt-6 flex flex-wrap gap-2 text-xs">
+        {tags.map((tag) => <li key={tag} className="rounded-full border border-line px-3 py-1 text-muted">#{tag}</li>)}
+      </ul>
       {related.length > 0 && (
         <div className="mt-10">
           <SectionTitle>{t.related}</SectionTitle>

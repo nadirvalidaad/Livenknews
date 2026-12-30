@@ -9,7 +9,8 @@ import { setArticlePhoto } from "@/lib/upload";
 import { featured, type Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
-export type Seed = { headline: string; notes: string; storyId?: string; language?: "hi" | "en"; categoryId?: string; locationId?: string };
+export type Seed = { headline: string; notes: string; storyId?: string; language?: "hi" | "en"; categoryId?: string; locationId?: string;
+  summary?: string; seoTitle?: string; seoDescription?: string; keywords?: string; sources?: { source: string; title: string; link: string }[]; missing?: string; ai?: boolean };
 export type Draft = {
   seo_title?: string | null; seo_description?: string | null; seo_keywords?: string[] | null;
   story_id?: string;
@@ -43,11 +44,11 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
   // Controlled values, so nothing typed is lost when a save fails.
   const [v, setV] = useState({
     language_code: article?.language_code ?? seed?.language ?? "hi",
-    seo_title: article?.seo_title ?? "",
-    seo_description: article?.seo_description ?? "",
-    seo_keywords: article?.seo_keywords?.join(", ") ?? "",
+    seo_title: article?.seo_title ?? seed?.seoTitle ?? "",
+    seo_description: article?.seo_description ?? seed?.seoDescription ?? "",
+    seo_keywords: article?.seo_keywords?.join(", ") ?? seed?.keywords ?? "",
     headline: article?.headline ?? seed?.headline.slice(0, 200) ?? "",
-    summary: article?.summary ?? "",
+    summary: article?.summary ?? seed?.summary ?? "",
     content_text: article?.content_text ?? seed?.notes ?? "",
     category_id: article?.category_id ?? seed?.categoryId ?? "",
     location_id: article?.location_id ?? seed?.locationId ?? "",
@@ -88,6 +89,7 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
     if (!v.headline.trim() || !v.category_id || !v.location_id) return setError("Headline, category and location are required.");
     if ((status === "published" || status === "submitted") && !v.content_text.trim() && !JSON.stringify(body).includes('"type":"image"')) return setError("Write the story before publishing.");
     if (status === "published") {
+      if (seed?.ai && !confirm("यह AI से बनी खबर है। क्या आपने तथ्य स्रोत से मिलाकर जाँच लिए हैं?")) return;
       if (v.content_text.includes("जाँच के नोट्स")) return setError("पहले जाँच के नोट्स हटाएँ, फिर publish करें।");
       // Catches a story written in one language but filed under the other edition.
       const letters = `${v.headline} ${v.content_text}`;
@@ -169,6 +171,13 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
         </>}
       </div>
       {error && <p role="alert" className="text-accent">{error}</p>}
+      {seed?.sources && (
+        <div className="rounded border border-line bg-white p-3 text-sm">
+          <b>{seed.ai ? "AI draft: publish से पहले जाँचें" : "स्रोत"}</b>
+          {seed.missing && <p className="font-semibold text-accent">जानकारी अधूरी है: {seed.missing}</p>}
+          <ul className="mt-1 grid gap-1 text-xs">{seed.sources.map((x) => <li key={x.link}><a href={x.link} target="_blank" rel="noopener noreferrer" className="underline">{x.source}: {x.title}</a></li>)}</ul>
+        </div>
+      )}
       {article?.review_note && !published && <p className="border-l-4 border-accent bg-white p-3 text-sm"><b>Editor का नोट:</b> {article.review_note}</p>}
       {article?.status === "submitted" && !canPublish && <p className="text-sm text-muted">यह खबर review में है।</p>}
       {published && !canPublish && <p className="text-sm text-muted">Published खबर सिर्फ़ editor बदल सकता है।</p>}

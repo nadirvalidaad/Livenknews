@@ -37,3 +37,7 @@ Radar opens on a dashboard: 24-hour figures, alerts, India, UP, World, Sports, T
 - radar-collect runs every 30 minutes (pg_cron). First run: 259 headlines, 11 of 11 feeds succeeded from Supabase. Kept 7 days.
 - Radar > "24 घंटे": top 10 story groups from the last day, available any morning. It is built on open, not sent as a notification.
 - "Not built" above no longer includes scheduled collection or the summary view.
+
+## AI story from radar
+- "AI खबर" writes headline, summary, body and SEO from publishers' feed summaries (full text only for PIB releases), credits the sources, and opens an unsaved draft. Publishing asks the editor to confirm facts were checked. One AI request per click.
+- Article pages add keywords/tags (story keywords, section, place, reporter, LIVE NK NEWS, NK News), author and richer NewsArticle data.

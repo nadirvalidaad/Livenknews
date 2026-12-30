@@ -31,9 +31,29 @@ const clean = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&#(x?[
 }).replace(/&(amp|lt|gt|quot|apos);/g, (_, n) => entities[n]).trim();
 const tag = (xml: string, name: string) => clean(xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`))?.[1] ?? "");
 
-type Item = { title: string; link: string; source: string; at: number; traffic?: string };
+type Item = { title: string; link: string; source: string; at: number; traffic?: string; text?: string };
 
-async function read(source: string, url: string): Promise<Item[]> {
+const plain = (html: string) => clean(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")).replace(/\s+/g, " ").trim();
+
+/** What an AI draft may work from: the publishers' short feed summaries, or a full government release. */
+async function material(links: string[]) {
+  const lists = await Promise.allSettled(Object.values(feeds).flat().map(([source, url]) => read(source, url, true)));
+  const known = new Map(lists.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).map((i) => [i.link, i.text ?? ""]));
+  return Promise.all(links.map(async (link) => {
+    // Only PIB pages are opened in full: PIB allows reuse with acknowledgment. The host is fixed.
+    const host = URL.canParse(link) ? new URL(link).hostname : "";
+    if (host === "pib.gov.in" || host === "www.pib.gov.in") {
+      try {
+        const res = await fetch(link, { signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store" });
+        const text = res.ok ? [...(await res.text()).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => plain(m[1])).filter((p) => p.length > 30).join("\n").slice(0, 8000) : "";
+        if (text.length > 200) return { link, text, official: true };
+      } catch { /* The feed summary below is used instead. */ }
+    }
+    return { link, text: known.get(link) ?? "", official: false };
+  }));
+}
+
+async function read(source: string, url: string, withText = false): Promise<Item[]> {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "LiveNKNews-Radar/1.0" }, cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const items = (await res.text()).split(/<item[\s>]/).slice(1, 26).map((x) => ({
@@ -41,6 +61,7 @@ async function read(source: string, url: string): Promise<Item[]> {
     link: tag(x, "ht:news_item_url") || tag(x, "link"),
     source, at: Date.parse(tag(x, "pubDate")) || 0,
     traffic: tag(x, "ht:approx_traffic") || undefined,
+    text: withText ? plain(tag(x, "description")).slice(0, 600) : undefined,
   })).filter((i) => i.title && /^https?:\/\//.test(i.link));
   if (!items.length) throw new Error("No items");
   return items;
@@ -131,7 +152,9 @@ async function dashboard(authorization: string) {
 export async function GET(request: Request) {
   const authorization = request.headers.get("Authorization");
   if (!authorization || !(await isSuperAdmin(authorization))) return Response.json({ error: "Super Admin only" }, { status: 403 });
-  const section = new URL(request.url).searchParams.get("s") ?? "india";
+  const params = new URL(request.url).searchParams;
+  const section = params.get("s") ?? "india";
+  if (section === "material") return Response.json({ items: await material(params.getAll("u").slice(0, 6)) }, { headers: { "Cache-Control": "no-store" } });
   if (section === "dashboard") return dashboard(authorization);
   const list = feeds[Object.hasOwn(feeds, section) ? (section as keyof typeof feeds) : "india"];
   const [results, searched] = await Promise.all([

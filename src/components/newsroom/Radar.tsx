@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { aiDraft } from "@/lib/draft";
+import type { Seed } from "./Editor";
 
 const sections = [["dashboard", "Dashboard"], ["india", "India"], ["up", "UP"], ["world", "World"], ["sports", "Sports"], ["trends", "Trends"]] as const;
 type Item = { title: string; link: string; source: string; at: number; traffic?: string };
@@ -9,10 +11,23 @@ type Board = { checkedAt: number; total: number; confirmed: number; coverage: [s
 type Data = { checkedAt: number; failed?: string[]; stories?: Story[] } & Partial<Omit<Board, "checkedAt">>;
 const time = (at: number) => (at ? new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "समय अज्ञात");
 
-type OnDraft = (headline: string, notes: string) => void;
+type OnDraft = (seed: Seed) => void;
 
 function Card({ story: s, trends, onDraft }: { story: Story; trends?: boolean; onDraft: OnDraft }) {
   const confirmed = s.sources > 1;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const sources = s.items.map(({ source, title, link }) => ({ source, title, link }));
+  async function make(language: "hi" | "en") {
+    setBusy(language);
+    setError("");
+    try {
+      onDraft(await aiDraft(sources, language));
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy("");
+    }
+  }
   return (
     <li className={`rounded border border-l-4 border-line bg-white p-3 ${s.reason ? "border-l-accent" : ""}`}>
       {trends ? <p className="text-xs font-bold text-[#b45309]">खोज: {s.items[0].traffic ?? "—"}</p> : (
@@ -29,7 +44,13 @@ function Card({ story: s, trends, onDraft }: { story: Story; trends?: boolean; o
         <summary className="cursor-pointer">{s.items[0].source} • {time(s.items[0].at)}{s.items.length > 1 ? ` • और ${s.items.length - 1}` : ""}</summary>
         <ul className="mt-1 grid gap-1">{s.items.map((i) => <li key={i.link}><a href={i.link} target="_blank" rel="noopener noreferrer" className="underline">{i.source}: {i.title}</a></li>)}</ul>
       </details>
-      <button className="btn mt-2 !px-3 text-sm" onClick={() => onDraft(s.items[0].title, `जाँच के नोट्स (publish से पहले हटाएँ)\n${s.items.map((i) => `${i.source}: ${i.title}\n${i.link}`).join("\n")}`)}>Draft बनाओ</button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {([["hi", "✨ AI खबर (हिन्दी)"], ["en", "✨ English"]] as const).map(([code, label]) => (
+          <button key={code} className="btn !px-3 text-sm" disabled={Boolean(busy)} onClick={() => make(code)}>{busy === code ? "बन रही है…" : label}</button>
+        ))}
+        <button className="btn !px-3 text-sm" disabled={Boolean(busy)} onClick={() => onDraft({ headline: s.items[0].title, notes: "", sources })}>खुद लिखूँ</button>
+      </div>
+      {error && <p role="alert" className="mt-1 text-sm text-accent">{error}</p>}
     </li>
   );
 }
@@ -70,7 +91,7 @@ function Dashboard({ data, onDraft, open }: { data: Board; onDraft: OnDraft; ope
   );
 }
 
-export function Radar({ onDraft }: { onDraft: (headline: string, notes: string) => void }) {
+export function Radar({ onDraft }: { onDraft: OnDraft }) {
   const [section, setSection] = useState<string>("dashboard");
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");

@@ -89,7 +89,7 @@ export function Desk({ userId }: { userId: string }) {
           ))}
         </nav>
       )}
-      {tab === "radar" && !editing ? <Radar onDraft={(headline, notes) => { setSeed({ headline, notes }); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
+      {tab === "radar" && !editing ? <Radar onDraft={(next) => { setSeed(next); setEditing("new"); }} /> : tab === "team" && !editing ? <Team userId={userId} isSuper={role === "super_admin"} /> : tab === "ads" && !editing ? <Ads userId={userId} /> : editing ? (
         <Editor
           key={editing === "new" ? "new" : editing.id} onTranslate={isSectionEditor ? undefined : translate}
           userId={userId} isAdmin={isEditor} isSectionEditor={isSectionEditor} categories={categories} places={places}
