@@ -8,9 +8,15 @@ Built: Super Admin radar (India, UP, World, Sports, Trends), reporter writing to
 |---|---|---|---|
 | News | Publisher RSS (BBC, The Hindu, Indian Express, NDTV, Al Jazeera), PIB | No fee | Feeds can change or block; failures are shown on screen. Not verified from the live site. Check publisher terms before commercial reuse |
 | Trends | Google Trends public RSS | No fee | Not a guaranteed API; interest signal only |
-| AI text | Gemini, Groq, NVIDIA keys in Cloudflare | Free-tier limits unverified | 20 requests per user per day |
-| Live cricket/sports | Not chosen | Likely paid beyond a small free quota | PENDING |
+| AI text | Gemini, Groq, NVIDIA keys in Cloudflare | Free tiers; exact limits differ by account (check each console) | App limit: 20 requests per user per day |
+| Live cricket | Proposed: CricketData.org (key not added yet) | Free 100 hits/day; $5.99/mo for 2,000/day | PENDING. Near-live only; confirm commercial-use terms |
 | Phone notifications | Web Push (needs VAPID keys) | No fee for Web Push itself | PENDING |
+
+### Cricket options (checked 2026-12-30)
+- CricketData.org: free 100 hits/day, no card. https://cricketdata.org/pricing/
+- Sportmonks: free plan has few leagues; ODI and ICC World Cup need the EUR 75/mo plan. https://www.sportmonks.com/cricket-api/plans-pricing/
+- Goalserve: about $125/mo.
+- Plan: key stored as Cloudflare secret `CRICKET_API_KEY`, server-side cache of 5+ minutes, poll only during matches. No purchase without owner approval.
 
 ## Milestone 5: security
 - RLS is on for all 39 public tables.
