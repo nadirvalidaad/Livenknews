@@ -97,6 +97,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             <ul className="grid grid-cols-2 gap-x-4 gap-y-3 md:flex md:flex-wrap md:gap-x-6">
               <li><Link href={`/${lang}/sections`}>{t.sections}</Link></li>
               <li><Link href={`/${lang}/states`}>{t.statesShort}</Link></li>
+              <li><Link href={`/${lang}/team`}>{t.team}</Link></li>
               {Object.entries(pages).map(([slug, p]) => <li key={slug}><Link href={`/${lang}/${slug}`}>{p[lang].title}</Link></li>)}
             </ul>
             <p className="border-t border-white/15 pt-4 text-xs">© {new Date().getFullYear()} LIVE NK NEWS</p>

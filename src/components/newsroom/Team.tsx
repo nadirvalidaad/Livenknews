@@ -61,6 +61,9 @@ export function Team({ userId, isSuper }: { userId: string; isSuper: boolean }) 
         </dl>
       )}
       {message && <p role="status" className="text-accent">{message}</p>}
+      <datalist id="titles">
+        {["Founder", "Chief Executive", "Chief Director", "Chief Editor", "Managing Editor", "Senior Editor", "Chief Reporter", "Senior Reporter", "Reporter", "संस्थापक", "मुख्य संपादक", "वरिष्ठ संपादक", "मुख्य रिपोर्टर", "ज़िला रिपोर्टर"].map((title) => <option key={title} value={title} />)}
+      </datalist>
       <ul className="divide-y divide-line">
         {users.map((u) => (
           <li key={u.user_id} className="py-3">
@@ -70,7 +73,7 @@ export function Team({ userId, isSuper }: { userId: string; isSuper: boolean }) 
               <summary className="text-sm font-semibold text-accent">नाम / पद बदलें</summary>
               <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void run({ action: "update_profile", user_id: u.user_id, full_name: f.get("name"), designation: f.get("title") }, "Profile save हो गई।"); }}>
                 <input name="name" required defaultValue={u.full_name ?? ""} placeholder="नाम" className="field" />
-                <input name="title" defaultValue={u.designation ?? ""} maxLength={80} placeholder="पद (जैसे Chief Director)" className="field" />
+                <input name="title" defaultValue={u.designation ?? ""} maxLength={80} placeholder="पद चुनें या लिखें" list="titles" className="field" />
                 <button disabled={busy} className="btn">Save</button>
               </form>
             </details>

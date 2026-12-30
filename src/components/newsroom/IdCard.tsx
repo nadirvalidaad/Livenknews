@@ -3,17 +3,18 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { drawBack, drawFront } from "@/lib/idcard";
 import { supabase } from "@/lib/browser";
-import { memberCode, roleNames } from "@/lib/roles";
+import { memberCode, publicTitle } from "@/lib/roles";
 
-async function draw(userId: string, name: string, role: string) {
+async function draw(userId: string, name: string, role: string | null, designation: string | null) {
   await Promise.all([400, 700].map((w) => document.fonts.load(`${w} 40px "Noto Sans Devanagari"`, `${name} पहचान`))).catch(() => {});
   const logo = new Image();
   logo.src = "/logo.webp";
   await logo.decode();
   const qr = document.createElement("canvas");
   await QRCode.toCanvas(qr, `${location.origin}/hi/verify/${userId}`, { width: 360, margin: 0 });
-  const title = roleNames[role] ?? { hi: role, en: role };
-  const data = { name, roleHi: title.hi, roleEn: title.en, code: memberCode(userId), host: location.host, qr, logo };
+  const hi = publicTitle("hi", designation, role) || "टीम सदस्य";
+  const en = publicTitle("en", designation, role) || "Team";
+  const data = { name, roleHi: hi, roleEn: en, code: memberCode(userId), host: location.host, qr, logo };
   return [drawFront(data), drawBack(data)];
 }
 
@@ -24,11 +25,11 @@ export function IdCard({ userId, onClose }: { userId: string; onClose: () => voi
     void (async () => {
       // The same public check the QR uses, so the card never says more than the check confirms.
       const { data, error } = await supabase().rpc("verify_member", { p_id: userId });
-      const member = (data as { name: string | null; role_code: string }[] | null)?.[0];
+      const member = (data as { name: string | null; role_code: string | null; designation: string | null }[] | null)?.[0];
       if (error || !member) return setError("आपका ID कार्ड अभी नहीं बन सकता। Admin से role जाँचने को कहें।");
       if (!member.name) return setError("आपकी profile में नाम नहीं है। Admin से नाम जुड़वाएँ।");
       try {
-        setImages(await draw(userId, member.name, member.role_code));
+        setImages(await draw(userId, member.name, member.role_code, member.designation));
       } catch {
         setError("कार्ड नहीं बन पाया। दोबारा कोशिश करें।");
       }

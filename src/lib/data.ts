@@ -106,7 +106,7 @@ export async function verifyMember(id: string) {
   try {
     const { data, error } = await db().rpc("verify_member", { p_id: id });
     if (error) throw error;
-    return ((data as { name: string; role_code: string }[])[0]) ?? null;
+    return ((data as { name: string; role_code: string | null; designation: string | null }[])[0]) ?? null;
   } catch (e) {
     console.error(e);
     return undefined;
@@ -181,4 +181,12 @@ export async function getPlaces(ids: string[]): Promise<(Place & { parent_id: st
   const { data, error } = await db().from("locations").select(`${placeFields},parent_id`).in("id", ids).eq("is_active", true);
   if (error) console.error(error);
   return data ?? [];
+}
+
+export type Member = { id: string; name: string; role_code: string | null; designation: string | null; avatar_path: string | null };
+
+export async function getTeam(): Promise<Member[] | null> {
+  const { data, error } = await db().rpc("team_members");
+  if (error) console.error(error);
+  return error ? null : (data as Member[]);
 }

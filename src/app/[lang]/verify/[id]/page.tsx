@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Mark } from "@/components/Logo";
 import { verifyMember } from "@/lib/data";
 import { toLang } from "@/lib/i18n";
-import { memberCode, roleNames } from "@/lib/roles";
+import { memberCode, publicTitle } from "@/lib/roles";
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -26,7 +26,7 @@ export default async function Verify({ params }: Props) {
         <>
           <h1 className="text-2xl text-[#15803d]">✓ {t.ok}</h1>
           <p className="mt-4 text-2xl font-bold">{member.name}</p>
-          <p className="text-muted">{roleNames[member.role_code]?.[lang] ?? member.role_code} · {memberCode(p.id)}</p>
+          <p className="text-muted">{publicTitle(lang, member.designation, member.role_code)} · {memberCode(p.id)}</p>
           <p className="mt-3 text-sm">{t.okNote}</p>
         </>
       ) : (

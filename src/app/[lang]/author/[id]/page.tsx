@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AuthorPage({ params }: Props) {
   const { lang, id, author } = await load(params);
-  const total = await countByAuthor(id);
+  const other = lang === "hi" ? "en" : "hi";
+  const [total, mine, others] = await Promise.all([countByAuthor(id), getArticles(lang, { authorId: id, limit: 200 }), getArticles(other, { authorId: id, limit: 200 })]);
   return (
     <div className="mx-auto max-w-2xl">
       <header className="mb-5 flex items-center gap-4 border-b-2 border-navy pb-4">
@@ -36,7 +37,13 @@ export default async function AuthorPage({ params }: Props) {
           <p className="mt-1 text-sm font-bold text-accent">{lang === "hi" ? "कुल खबरें" : "Total stories"}: {total}</p>
         </div>
       </header>
-      <Stories items={await getArticles(lang, { authorId: id })} lang={lang} />
+      <Stories items={mine} lang={lang} />
+      {Boolean(others?.length) && (
+        <section className="mt-8" lang={other}>
+          <h2 className="mb-3 text-lg">{other === "en" ? "Stories in English" : "हिन्दी में खबरें"}</h2>
+          <Stories items={others} lang={other} />
+        </section>
+      )}
     </div>
   );
 }

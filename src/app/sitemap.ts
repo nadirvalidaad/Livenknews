@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const places = [...new Map([...districts.filter((p) => usedPlaces.has(p.id)), ...states.filter((p) => parents.has(p.id))].map((p) => [p.id, p])).values()];
     return [
       { url: `${site}/${lang}` },
-      ...["latest", "sections", "states"].map((p) => ({ url: `${site}/${lang}/${p}` })),
+      ...["latest", "sections", "states", "team"].map((p) => ({ url: `${site}/${lang}/${p}` })),
       ...categories.filter((c) => used.has(c.id) || categories.some((s) => s.parent_id === c.id && used.has(s.id))).map((c) => ({ url: `${site}/${lang}/category/${c.slug}` })),
       ...places.map((p) => ({ url: `${site}/${lang}/location/${encodeURIComponent(lang === "hi" ? p.slug_hi : p.slug_en)}` })),
       ...[...new Set(mine.map((r) => r.author_id))].map((id) => ({ url: `${site}/${lang}/author/${id}` })),

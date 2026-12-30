@@ -53,7 +53,7 @@ export function drawFront(d: CardData) {
   line(ctx, initials, W / 2, 448, 88, NAVY);
   line(ctx, d.name, W / 2, 625, 50, INK);
   ctx.letterSpacing = "3px";
-  line(ctx, `${d.roleHi}  •  ${d.roleEn.toUpperCase()}`, W / 2, 672, 24, RED);
+  line(ctx, d.roleHi === d.roleEn ? d.roleHi.toUpperCase() : `${d.roleHi}  •  ${d.roleEn.toUpperCase()}`, W / 2, 672, 24, RED);
   ctx.letterSpacing = "0px";
   ctx.fillStyle = "#e5e7eb";
   ctx.fillRect(60, 710, W - 120, 2);
