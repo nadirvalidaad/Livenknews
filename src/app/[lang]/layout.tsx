@@ -13,6 +13,7 @@ import { pickAds } from "@/lib/ads";
 import { Install } from "@/components/Install";
 import { catchPrompt } from "@/lib/install";
 import { Icon } from "@/components/Icons";
+import { LiveClock } from "@/components/LiveClock";
 import { Logo } from "@/components/Logo";
 import { EditionLink, NavLink } from "@/components/NavLink";
 import { Menu, MenuButton } from "@/components/SiteNav";
@@ -48,7 +49,10 @@ export default async function Layout({ children, params }: { children: React.Rea
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>
         <div className="bg-navy text-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 text-xs">
-            <span>{formatToday(lang)}</span>
+            <div className="flex min-w-0 flex-col sm:flex-row sm:gap-2">
+              <span className="truncate">{formatToday(lang)}</span>
+              <LiveClock lang={lang} />
+            </div>
             <div className="flex items-center gap-2">
             <Install lang={lang} />
             <ThemeToggle label={t.dark} />
