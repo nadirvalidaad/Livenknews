@@ -7,7 +7,7 @@ import "../globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
-import { NotifyPrompt } from "@/components/NotifyPrompt";
+import { BellButton, NotifyPrompt } from "@/components/NotifyPrompt";
 import { PageScripts } from "@/components/PageScripts";
 import { getAds } from "@/lib/data";
 import { pickAds } from "@/lib/ads";
@@ -69,7 +69,7 @@ export default async function Layout({ children, params }: { children: React.Rea
             </div>
             <div className="flex items-center gap-2">
             <Install lang={lang} />
-            <Link href={`/${lang}/notifications`} aria-label={lang === "hi" ? "Notification सेटिंग" : "Notification settings"} className="px-1 text-base">🔔</Link>
+            <BellButton lang={lang} />
             <ThemeToggle label={t.dark} />
             <EditionLink to={other} className="rounded-sm border border-white/40 px-2.5 py-0.5 font-semibold">{other === "hi" ? "हिन्दी" : "English"}</EditionLink>
             </div>

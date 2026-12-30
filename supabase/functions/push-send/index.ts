@@ -36,7 +36,10 @@ Deno.serve(async () => {
     try {
       let { title, message, url, image_url: image } = c;
       if (c.kind === "article") {
-        const a = (await db.from("articles").select("headline,summary,slug,language_code,status,deleted_at,article_media(object_path,is_featured)").eq("id", c.article_id).maybeSingle()).data;
+        const read = await db.from("articles").select("headline,summary,slug,language_code,status,deleted_at,article_media(object_path,is_featured)").eq("id", c.article_id).maybeSingle();
+        // A failed read is retried and reported; it must not look like an unpublished story.
+        if (read.error) throw new Error(`Article could not be read: ${read.error.message}`);
+        const a = read.data;
         if (!a || a.status !== "published" || a.deleted_at || Date.now() - Date.parse(c.created_at) > 6 * 3600000) {
           await finish({ status: "skipped", error: "खबर अब published नहीं है या बहुत पुरानी हो गई" });
           continue;

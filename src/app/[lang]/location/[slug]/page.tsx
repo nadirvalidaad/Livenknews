@@ -1,3 +1,4 @@
+import { FollowButton } from "@/components/NotifyPrompt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function LocationPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle>{name}</PageTitle>
-      <a href={`/${lang}/notifications?l=${place.id}`} className="btn mb-3 !min-h-9 text-sm">🔔 {lang === "hi" ? "Follow करें" : "Follow"}</a>
+      <FollowButton lang={lang} kind="locations" id={place.id} />
       {districts.length > 0 && (
         <details className="mb-3 rounded border border-line bg-white">
           <summary className="min-h-11 px-4 py-2.5 font-semibold">{text[lang].districts} ({districts.length})</summary>

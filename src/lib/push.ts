@@ -1,4 +1,4 @@
-// Reader notifications. The OneSignal SDK is loaded only on the notification screen.
+// Reader notifications. The OneSignal SDK is loaded only after a reader asks to turn them on, or on the settings screen.
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apikey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
