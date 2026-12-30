@@ -121,9 +121,6 @@ export default async function ArticlePage({ params }: Props) {
       )}
       {a.content_json?.type === "doc" ? <RichBody doc={a.content_json} ads={inlineAds} every={settings.every} /> : <Body text={a.content_text ?? ""} />}
       <AdSlot slot="article_bottom" lang={lang} categoryId={a.category_id} />
-      <ul aria-label="Tags" className="mt-6 flex flex-wrap gap-2 text-xs">
-        {tags.map((tag) => <li key={tag} className="rounded-full border border-line px-3 py-1 text-muted">#{tag}</li>)}
-      </ul>
       {related.length > 0 && (
         <div className="mt-10">
           <SectionTitle>{t.related}</SectionTitle>

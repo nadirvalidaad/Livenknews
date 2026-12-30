@@ -45,3 +45,6 @@ Modules still missing: PageSpeed, GA4, Bing, Trends, competitors, automation sch
 
 ## Milestone 6 (done)
 Reporter SEO assistant in the story editor (`src/lib/seocheck.ts`). Live checks and a search preview; no schema change. The first keyword is treated as the focus keyword, so `articles.focus_keyword` was not added. Not tested with a real reporter login.
+
+## Milestone 7 (done)
+Target keywords (`seo_keywords`, Super Admin only), coverage from our own stories, Search Console content gaps, quiet sections and old stories. No volume, difficulty or ranking estimates. Visible keyword tags were removed from story pages (kept in metadata and structured data).

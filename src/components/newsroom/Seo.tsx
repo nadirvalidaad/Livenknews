@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
+import { Keywords } from "./Keywords";
 
 // Super Admin only; RLS enforces it. केवल असली data, कोई अनुमानित आँकड़ा नहीं।
 type Row = { dimension: string; key: string; clicks: number; impressions: number; position: number };
@@ -98,6 +99,7 @@ export function Seo({ onOpen }: { onOpen: (id: string) => void }) {
           ))}
         </ul>
       </section>
+      <Keywords queries={rows.filter((r) => r.dimension === "query")} onOpen={onOpen} />
       <p className="text-xs text-muted">अभी उपलब्ध नहीं: PageSpeed, Analytics, Bing, Trends, competitors. Keyword search volume और backlinks का कोई free source नहीं है।</p>
     </div>
   );
