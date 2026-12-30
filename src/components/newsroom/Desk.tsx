@@ -8,11 +8,17 @@ import { Team } from "./Team";
 import { Ads } from "./Ads";
 import { Radar } from "./Radar";
 import { ArticleList } from "./ArticleList";
+import { showDraftPhoto } from "@/lib/upload";
 import { Editor, type Seed, type Draft, type Option } from "./Editor";
 
 const fields = "id,seo_title,seo_description,seo_keywords,story_id,headline,summary,content_text,content_json,language_code,category_id,location_id,slug,status,revision,is_breaking,is_featured,updated_at,published_at,author_id,review_note,article_media(object_path,alt_text,is_featured,caption,credit_line)";
 
 export function Desk({ userId }: { userId: string }) {
+  // draft photos private हैं; जो image public पर न खुले उसे signed link से दिखाएँ
+  useEffect(() => {
+    document.addEventListener("error", showDraftPhoto, true);
+    return () => document.removeEventListener("error", showDraftPhoto, true);
+  }, []);
   const [articles, setArticles] = useState<Draft[]>([]);
   const [categories, setCategories] = useState<Option[]>([]);
   const [places, setPlaces] = useState<Option[]>([]);

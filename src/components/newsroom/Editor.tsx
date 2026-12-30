@@ -5,7 +5,7 @@ import { AiPanel } from "./AiPanel";
 import { RichEditor } from "./RichEditor";
 import { RichBody } from "@/components/RichBody";
 import type { JSONContent } from "@tiptap/react";
-import { setArticlePhoto } from "@/lib/upload";
+import { releasePhotos, setArticlePhoto } from "@/lib/upload";
 import { featured, type Media } from "@/lib/media";
 
 export type Option = { id: string; name_en: string; name_hi: string };
@@ -128,10 +128,15 @@ export function Editor({ userId, isAdmin, isSectionEditor, article, seed, onTran
       // Photo goes first, so a story is never published without the picture chosen for it.
       const note = { caption: v.caption.trim() || null, credit_line: v.credit.trim() || null };
       const current = featured(article?.article_media);
-      if (photo) await setArticlePhoto(id, userId, photo, note.caption ?? content.headline, note);
+      let main = current?.object_path;
+      if (photo) main = await setArticlePhoto(id, userId, photo, note.caption ?? content.headline, note);
       else if (current && (note.caption !== (current.caption ?? null) || note.credit_line !== (current.credit_line ?? null))) {
         const changed = await db.from("article_media").update(note).eq("article_id", id).eq("object_path", current.object_path);
         if (changed.error) throw changed.error;
+      }
+      if (status === "published") {
+        const inBody = [...JSON.stringify(body).matchAll(/article-media-public\/([^"?]+)/g)].map((m) => m[1]);
+        await releasePhotos(main ? [main, ...inBody] : inBody);
       }
       // Matching on revision stops this save from overwriting someone else's newer edit.
       const { data, error } = await db.from("articles")

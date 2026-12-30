@@ -1,4 +1,9 @@
 import { supabase } from "./browser";
+import { photoUrl } from "./media";
+
+// नई photo private रहती है; publish पर public bucket में copy होती है।
+const DRAFTS = "article-media-private";
+const PUBLIC = "article-media-public";
 
 /** Shrinks to max 1280px JPEG (chat apps skip large previews) and stamps the logo. Redrawing also removes camera metadata such as GPS location. */
 async function compress(file: File, stamp: boolean) {
@@ -23,10 +28,10 @@ async function compress(file: File, stamp: boolean) {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read this photo."))), "image/jpeg", 0.8));
 }
 
-export async function uploadPhoto(userId: string, file: File, stamp = true) {
+export async function uploadPhoto(userId: string, file: File, stamp = true, bucket = DRAFTS) {
   const blob = await compress(file, stamp);
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase().storage.from("article-media-public").upload(path, blob, { contentType: "image/jpeg" });
+  const { error } = await supabase().storage.from(bucket).upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw error;
   return { path, size: blob.size };
 }
@@ -43,4 +48,22 @@ export async function setArticlePhoto(articleId: string, userId: string, file: F
   if (added.error) throw added.error;
   const old = await db.from("article_media").update({ is_featured: false }).eq("article_id", articleId).neq("id", added.data.id);
   if (old.error) throw old.error;
+  return path;
+}
+
+/** Publish से पहले: कहानी की photos को public करता है। */
+export async function releasePhotos(paths: string[]) {
+  for (const path of new Set(paths)) {
+    const { error } = await supabase().storage.from(DRAFTS).copy(path, path, { destinationBucket: PUBLIC });
+    // पहले से public हो तो copy विफल होती है; वह ठीक है।
+    if (error && !(await fetch(photoUrl(path), { method: "HEAD", cache: "no-store" })).ok) throw new Error(`Photo publish नहीं हो सकी: ${error.message}`);
+  }
+}
+
+/** Newsroom में: public पर न मिलने वाली draft photo को थोड़ी देर के signed link से दिखाता है। */
+export function showDraftPhoto(event: Event) {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.src.startsWith(photoUrl(""))) return;
+  const path = image.src.slice(photoUrl("").length).split("?")[0];
+  void supabase().storage.from(DRAFTS).createSignedUrl(path, 3600).then(({ data }) => { if (data) image.src = data.signedUrl; });
 }

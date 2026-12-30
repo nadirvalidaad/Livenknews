@@ -26,7 +26,7 @@ pagination, Cloudflare deployment (configured, not deployed). Editorial controls
 ## Added later
 - Article photo upload (028) and anonymous read fix (027).
 - Still broken for anonymous visitors: policies on article_tags, advertisements, ad_placements, site_settings call private.* (fix before using them publicly).
-- Photos of drafts are in the public bucket under unguessable names.
+- Fixed 2026-12-30 (migration 036): new draft photos go to the private bucket and are copied to the public one on publish. SQL role test passed (rolled back); real upload and publish not yet tried.
 
 ## 2026-12-28: frontend redesign
 - New NK logo, favicon, app icons, share image and web manifest.

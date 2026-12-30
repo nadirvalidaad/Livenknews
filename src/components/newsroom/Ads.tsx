@@ -62,7 +62,7 @@ export function Ads({ userId }: { userId: string }) {
       let path = form.image || null;
       if (image && file) {
         try {
-          path = (await uploadPhoto(userId, file, false)).path;
+          path = (await uploadPhoto(userId, file, false, "article-media-public")).path;
         } catch (err) {
           return { error: { message: (err as Error).message } };
         }
