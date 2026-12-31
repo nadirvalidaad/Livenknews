@@ -4,6 +4,8 @@ import { LoadMore } from "@/components/LoadMore";
 import { MyStateBanner } from "@/components/MyState";
 import { Meta, SectionTitle, Stories, Thumb } from "@/components/Stories";
 import { getArticles, getCategories, getParents, getStates } from "@/lib/data";
+import { WeatherStrip } from "@/components/WeatherStrip";
+import { getWeather } from "@/lib/weather";
 import { text, toLang } from "@/lib/i18n";
 import { alternates, both, descriptions } from "@/lib/seo";
 
@@ -15,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const lang = toLang((await params).lang);
   const t = text[lang];
-  const [articles, states, categories] = await Promise.all([getArticles(lang, { limit: 100 }), getStates(), getCategories()]);
+  const [articles, states, categories, weather] = await Promise.all([getArticles(lang, { limit: 100 }), getStates(), getCategories(), getWeather()]);
   const breaking = articles?.filter((a) => a.is_breaking).slice(0, 5) ?? [];
   const [lead, ...rest] = articles ?? [];
   const top = rest.slice(0, 2);
@@ -53,6 +55,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </div>
       )}
+      {weather && <WeatherStrip w={weather} lang={lang} />}
       <MyStateBanner lang={lang} states={states} />
       <div className="mx-auto max-w-3xl">
           <AdSlot slot="home_top" lang={lang} />
