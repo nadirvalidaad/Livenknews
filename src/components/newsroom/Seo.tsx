@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/browser";
 import { Keywords } from "./Keywords";
+import { Monitor } from "./Monitor";
 
 // Super Admin only; RLS enforces it. केवल असली data, कोई अनुमानित आँकड़ा नहीं।
 type Row = { dimension: string; key: string; clicks: number; impressions: number; position: number };
@@ -64,6 +65,7 @@ export function Seo({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <div className="space-y-5">
       {error && <p role="alert" className="text-accent">{error}</p>}
+      <Monitor />
       <section className="rounded border border-line bg-white p-4">
         <h2 className="text-lg">Google Search · पिछले 28 दिन</h2>
         <p className="text-sm text-muted">{gsc}</p>

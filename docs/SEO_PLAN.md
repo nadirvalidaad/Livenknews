@@ -48,3 +48,6 @@ Reporter SEO assistant in the story editor (`src/lib/seocheck.ts`). Live checks 
 
 ## Milestone 7 (done)
 Target keywords (`seo_keywords`, Super Admin only), coverage from our own stories, Search Console content gaps, quiet sections and old stories. No volume, difficulty or ranking estimates. Visible keyword tags were removed from story pages (kept in metadata and structured data).
+
+## Milestone 8 (done)
+Daily SEO audit at 06:00 IST (pg_cron, migration 042) and a monitoring box in the SEO tab (public pages, failed notifications and AI jobs, last audit). No outside alerts (email/SMS) and no automatic Search Console sync.
