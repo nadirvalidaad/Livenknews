@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Icon } from "./Icons";
 
-type Props = { path: string; title: string; category?: string; date: string; photo?: string; label: string; busyLabel: string; failed: string };
+type Props = { path: string; title: string; category?: string; date: string; busyLabel: string; failed: string };
 
 const W = 1080;
 const H = 1350;
@@ -11,7 +11,6 @@ const font = (size: number, weight = 700) => `${weight} ${size}px "Noto Sans Dev
 function load(src: string) {
   return new Promise<HTMLImageElement | null>((done) => {
     const img = new Image();
-    img.crossOrigin = "anonymous"; // Needed so the canvas can still be exported.
     img.onload = () => done(img);
     img.onerror = () => done(null);
     img.src = src;
@@ -31,9 +30,9 @@ function wrap(ctx: CanvasRenderingContext2D, value: string, width: number) {
   return line ? [...lines, line] : lines;
 }
 
-/** Draws a branded picture of the story on the reader's own phone; nothing is uploaded. */
-async function draw({ title, category, date, photo }: Props) {
-  await Promise.all([document.fonts.load(font(60), title), document.fonts.load('italic 800 60px "Barlow Condensed"')]).catch(() => {});
+/** A text-only card: our logo, the headline and the site address. Drawn on the phone; nothing is uploaded. */
+async function draw({ title, category, date }: Props) {
+  await Promise.all([document.fonts.load(font(60), title), document.fonts.load(font(34, 400), "पूरी खबर पढ़ें")]).catch(() => {});
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -41,51 +40,53 @@ async function draw({ title, category, date, photo }: Props) {
   ctx.fillStyle = "#0d1830";
   ctx.fillRect(0, 0, W, H);
 
-  const image = photo ? await load(photo) : null;
-  const top = image ? 660 : 200;
-  if (image) {
-    const scale = Math.max(W / image.width, top / image.height);
-    const sw = W / scale;
-    const sh = top / scale;
-    ctx.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, 0, 0, W, top);
+  // White masthead with the logo in the middle.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, 300);
+  const logo = await load("/logo.webp");
+  if (logo) {
+    const h = 220;
+    const w = (h * logo.width) / logo.height;
+    ctx.drawImage(logo, (W - w) / 2, 40, w, h);
   }
   ctx.fillStyle = "#c41e2a";
-  ctx.fillRect(0, top, W, 12);
+  ctx.fillRect(0, 300, W, 14);
 
-  // Largest size at which the whole headline fits between the top block and the footer.
-  const chip = category ? 74 : 0;
-  const space = H - 150 - (top + 46) - 40 - chip;
-  let size = 80;
+  // Largest size at which the whole headline fits, then centred in the free space.
+  const chip = category ? 108 : 0;
+  const space = 1120 - 370 - chip;
+  let size = 84;
   let lines: string[] = [];
   for (; size >= 40; size -= 4) {
     ctx.font = font(size);
-    lines = wrap(ctx, title, W - 128);
-    if (lines.length * size * 1.4 <= space) break;
+    lines = wrap(ctx, title, W - 144);
+    if (lines.length * size * 1.42 <= space) break;
   }
-  // Without a photo the text is centred, so the card never looks half empty.
-  let y = top + 46 + (image ? 0 : Math.max(0, (space - lines.length * size * 1.4) / 2));
+  let y = 370 + Math.max(0, (space - lines.length * size * 1.42) / 2);
   if (category) {
     ctx.font = font(34);
-    ctx.fillRect(64, y, ctx.measureText(category).width + 44, 62);
+    ctx.fillStyle = "#c41e2a";
+    ctx.fillRect(72, y, ctx.measureText(category).width + 44, 64);
     ctx.fillStyle = "#fff";
-    ctx.fillText(category, 86, y + 44);
+    ctx.fillText(category, 94, y + 45);
     y += chip;
   }
   ctx.font = font(size);
   ctx.fillStyle = "#fff";
-  lines.forEach((line, i) => ctx.fillText(line, 64, y + size + i * size * 1.4));
+  lines.forEach((line, i) => ctx.fillText(line, 72, y + size + i * size * 1.42));
 
+  ctx.fillStyle = "#3a4a70";
+  ctx.fillRect(72, 1170, W - 144, 2);
+  ctx.font = font(34);
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, H - 150, W, 150);
-  const logo = await load("/logo.webp");
-  if (logo) ctx.drawImage(logo, 56, H - 143, (136 * logo.width) / logo.height, 136);
+  ctx.fillText(/[\u0900-\u097F]/.test(title) ? "पूरी खबर पढ़ें" : "Read the full story", 72, 1240);
+  ctx.font = font(30, 400);
+  ctx.fillStyle = "#b8c0d6";
+  ctx.fillText(location.host, 72, 1292);
   ctx.textAlign = "right";
-  ctx.font = font(28, 400);
-  ctx.fillStyle = "#5d6370";
-  ctx.fillText(date, W - 64, H - 80);
-  ctx.fillText(location.host, W - 64, H - 40);
+  ctx.fillText(date, W - 72, 1240);
 
-  return new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("no image"))), "image/jpeg", 0.9));
+  return new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("no image"))), "image/jpeg", 0.92));
 }
 
 export function ShareCard(props: Props) {
@@ -114,7 +115,7 @@ export function ShareCard(props: Props) {
   }
   return (
     <button type="button" onClick={share} disabled={state === "busy"} className="btn">
-      <Icon name="download" className="h-4 w-4" />{state === "busy" ? props.busyLabel : state === "failed" ? props.failed : props.label}
+      <Icon name="download" className="h-4 w-4" />{state === "busy" ? props.busyLabel : state === "failed" ? props.failed : "News card"}
     </button>
   );
 }
