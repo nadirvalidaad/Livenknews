@@ -1,14 +1,14 @@
 import { supabase } from "./browser";
-import { photoUrl } from "./media";
+import { hasSmall, photoUrl, SMALL, smallPath } from "./media";
 
 // नई photo private रहती है; publish पर public bucket में copy होती है।
 const DRAFTS = "article-media-private";
 const PUBLIC = "article-media-public";
 
 /** Shrinks to max 1280px JPEG (chat apps skip large previews) and stamps the logo. Redrawing also removes camera metadata such as GPS location. */
-async function compress(file: File, stamp: boolean) {
+async function compress(file: File, stamp: boolean, max = 1280) {
   const image = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+  const scale = Math.min(1, max / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
@@ -30,8 +30,14 @@ async function compress(file: File, stamp: boolean) {
 
 export async function uploadPhoto(userId: string, file: File, stamp = true, bucket = DRAFTS) {
   const blob = await compress(file, stamp);
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase().storage.from(bucket).upload(path, blob, { contentType: "image/jpeg" });
+  // "-v" in the name says a smaller copy for phones exists next to it.
+  const path = `${userId}/${crypto.randomUUID()}-v.jpg`;
+  // The name is never reused, so browsers may keep the file for a year.
+  const options = { contentType: "image/jpeg", cacheControl: "31536000" };
+  const storage = supabase().storage.from(bucket);
+  const small = await storage.upload(smallPath(path), await compress(file, stamp, SMALL), options);
+  if (small.error) throw small.error;
+  const { error } = await storage.upload(path, blob, options);
   if (error) throw error;
   return { path, size: blob.size };
 }
@@ -53,7 +59,7 @@ export async function setArticlePhoto(articleId: string, userId: string, file: F
 
 /** Publish से पहले: कहानी की photos को public करता है। */
 export async function releasePhotos(paths: string[]) {
-  for (const path of new Set(paths)) {
+  for (const path of new Set(paths.flatMap((p) => (hasSmall(p) ? [p, smallPath(p)] : [p])))) {
     const { error } = await supabase().storage.from(DRAFTS).copy(path, path, { destinationBucket: PUBLIC });
     // पहले से public हो तो copy विफल होती है; वह ठीक है।
     if (error && !(await fetch(photoUrl(path), { method: "HEAD", cache: "no-store" })).ok) throw new Error(`Photo publish नहीं हो सकी: ${error.message}`);

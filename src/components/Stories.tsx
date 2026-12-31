@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Article, Category } from "@/lib/data";
-import { featured, photoUrl } from "@/lib/media";
+import { featured, hasSmall, photoSet, photoUrl, smallPath } from "@/lib/media";
 import { text, timeAgo, type Lang } from "@/lib/i18n";
 import { Mark } from "./Logo";
 
@@ -8,7 +8,7 @@ export function Thumb({ a, className, eager }: { a: Article; className: string; 
   const photo = featured(a.article_media);
   return photo
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} loading={eager ? "eager" : "lazy"} className={`bg-line object-cover ${className}`} />
+    ? <img src={photoUrl(eager || !hasSmall(photo.object_path) ? photo.object_path : smallPath(photo.object_path))} srcSet={eager ? photoSet(photo.object_path) : undefined} sizes={eager ? "(min-width: 768px) 768px, 100vw" : undefined} fetchPriority={eager ? "high" : undefined} alt={photo.alt_text ?? ""} loading={eager ? "eager" : "lazy"} className={`bg-line object-cover ${className}`} />
     : <span aria-hidden className={`grid place-items-center bg-navy ${className}`}><Mark className="w-2/5 max-w-24 opacity-90" /></span>;
 }
 

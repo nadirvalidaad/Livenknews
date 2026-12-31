@@ -11,5 +11,5 @@ export function LiveClock({ lang }: { lang: "hi" | "en" }) {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [lang]);
-  return <span className="whitespace-nowrap font-semibold tabular-nums" suppressHydrationWarning>{time && `${time} IST`}</span>;
+  return <span className="block min-h-4 whitespace-nowrap font-semibold tabular-nums" suppressHydrationWarning>{time && `${time} IST`}</span>;
 }

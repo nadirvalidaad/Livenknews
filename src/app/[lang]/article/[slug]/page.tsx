@@ -14,7 +14,7 @@ import { SaveButton } from "@/components/Saved";
 import { Progress, TextSize } from "@/components/Reading";
 import { SectionTitle, Stories } from "@/components/Stories";
 import { getArticle, getArticles, getAuthor, getCategories, getTranslation } from "@/lib/data";
-import { featured, photoUrl } from "@/lib/media";
+import { featured, photoUrl, photoSet } from "@/lib/media";
 import { formatDate, text, toLang, type Lang } from "@/lib/i18n";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -110,7 +110,7 @@ export default async function ArticlePage({ params }: Props) {
       {other && <Link href={`/${otherLang}/article/${other}`} lang={otherLang} className="mb-4 inline-block font-semibold text-accent underline">{t.otherEdition}</Link>}
       {photo && (
         <figure className="-mx-4 mb-6 sm:mx-0">
-          <img src={photoUrl(photo.object_path)} alt={photo.alt_text ?? ""} fetchPriority="high" className="w-full sm:rounded" />
+          <img src={photoUrl(photo.object_path)} srcSet={photoSet(photo.object_path)} sizes="(min-width: 768px) 768px, 100vw" alt={photo.alt_text ?? ""} fetchPriority="high" className="w-full sm:rounded" />
           {(photo.caption || photo.credit_line) && (
             <figcaption className="mt-1.5 px-4 text-sm text-muted sm:px-0">
               {photo.caption}

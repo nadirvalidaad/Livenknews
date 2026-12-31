@@ -62,7 +62,7 @@ export default async function Layout({ children, params }: { children: React.Rea
         <script dangerouslySetInnerHTML={{ __html: catchPrompt }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:bg-accent focus:p-3 focus:text-white">{t.skip}</a>
         <div className="bg-navy text-white">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 text-xs">
+          <div className="mx-auto flex min-h-11 max-w-6xl items-center justify-between px-4 py-1.5 text-xs">
             <div className="flex min-w-0 flex-col sm:flex-row sm:gap-2">
               <span className="truncate">{formatToday(lang)}</span>
               <LiveClock lang={lang} />
