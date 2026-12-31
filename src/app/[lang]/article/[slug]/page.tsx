@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Body } from "@/components/Body";
 import { RichBody } from "@/components/RichBody";
 import { Share } from "@/components/Share";
+import { Listen } from "@/components/Listen";
 import { AdView } from "@/components/AdView";
 import { AdSlot } from "@/components/AdSlot";
 import { pickAds } from "@/lib/ads";
@@ -102,6 +103,7 @@ export default async function ArticlePage({ params }: Props) {
         </div>
       </div>
       <div className="my-4 flex flex-wrap items-center gap-2">
+        <Listen lang={lang} text={[a.headline, a.summary, a.content_text].filter(Boolean).join(". \n")} />
         <ShareCard path={shortPath(a.id)} title={a.headline} category={category && (lang === "hi" ? category.name_hi : category.name_en)} date={formatDate(a.published_at, lang)} busyLabel={t.cardBusy} failed={t.cardFailed} />
         <Share title={a.headline} url={`${process.env.NEXT_PUBLIC_SITE_URL ?? ""}${shortPath(a.id)}`} label={lang === "hi" ? "लिंक" : "Link"} copied={t.copied} />
         <SaveButton slug={a.slug} title={a.headline} lang={lang} />

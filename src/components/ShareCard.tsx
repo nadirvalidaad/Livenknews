@@ -1,34 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./Icons";
+import { font, H, load, shareImage, W, wrap } from "@/lib/card";
 
 type Props = { path: string; title: string; category?: string; date: string; busyLabel: string; failed: string };
-
-const W = 1080;
-const H = 1350;
-const font = (size: number, weight = 700) => `${weight} ${size}px "Noto Sans Devanagari", system-ui, sans-serif`;
-
-function load(src: string) {
-  return new Promise<HTMLImageElement | null>((done) => {
-    const img = new Image();
-    img.onload = () => done(img);
-    img.onerror = () => done(null);
-    img.src = src;
-  });
-}
-
-function wrap(ctx: CanvasRenderingContext2D, value: string, width: number) {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of value.split(/\s+/)) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && ctx.measureText(next).width > width) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  return line ? [...lines, line] : lines;
-}
 
 /** A text-only card: our logo, the headline and the site address. Drawn on the phone; nothing is uploaded. */
 async function draw({ title, category, date }: Props) {
@@ -95,19 +70,7 @@ export function ShareCard(props: Props) {
     setState("busy");
     try {
       const blob = await draw(props);
-      const file = new File([blob], "live-nk-news.jpg", { type: "image/jpeg" });
-      try {
-        if (!navigator.canShare?.({ files: [file] })) throw new Error("download instead");
-        await navigator.share({ files: [file], title: props.title, text: `${props.title}\n${location.origin}${props.path}` });
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") {
-          const link = document.createElement("a");
-          link.href = URL.createObjectURL(blob);
-          link.download = file.name;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-        }
-      }
+      await shareImage(blob, "live-nk-news.jpg", props.title, `${props.title}\n${location.origin}${props.path}`);
       setState("");
     } catch {
       setState("failed");
