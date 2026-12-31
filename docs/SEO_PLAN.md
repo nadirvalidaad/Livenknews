@@ -51,3 +51,6 @@ Target keywords (`seo_keywords`, Super Admin only), coverage from our own storie
 
 ## Milestone 8 (done)
 Daily SEO audit at 06:00 IST (pg_cron, migration 042) and a monitoring box in the SEO tab (public pages, failed notifications and AI jobs, last audit). No outside alerts (email/SMS) and no automatic Search Console sync.
+
+## Milestone 9 (QA, 2026-12-31)
+Typecheck and builds pass. Local production smoke test: public pages, newsroom, robots, manifest and both service workers return 200, unknown URL 404; public pages load about 186 KB gzipped JS, newsroom about 401 KB (no data: Supabase was unreachable from the test machine). Database advisors reviewed, one missing index added (043). Still open: PageSpeed on the live site, real-phone and real-login tests, leaked-password protection (Supabase Auth setting).
